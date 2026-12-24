@@ -5,3 +5,7 @@
 - Responde somente a você, em conversa privada.
 
 Instalar: crie o robô no [BotFather](https://t.me/BotFather), ponha `BOT_TOKEN` e `CHAT_ID` em `~/config.env`, instale `node-telegram-bot-api`, rode `pm2 start telegram/bot.js --name bot-servidor` e `pm2 save`. Teste sem internet com `node test.js` dentro de `telegram/`.
+
+## Conversa com IA
+
+`telegram/ai.js` é um segundo robô que responde perguntas pela [Groq](https://console.groq.com). Também responde somente a você. Acrescente `BOT_IA_TOKEN` e `GROQ_API_KEY` em `~/config.env`; `GROQ_MODEL` é opcional. O que você escreve para ele é enviado à Groq.
