@@ -11,3 +11,5 @@ Setup: create a bot with [BotFather](https://t.me/BotFather), put `BOT_TOKEN` an
 `telegram/ai.js` is a second bot that answers your questions through [Groq](https://console.groq.com). It also answers only you. Add `BOT_IA_TOKEN` and `GROQ_API_KEY` to `~/config.env`; `GROQ_MODEL` is optional. What you write to it is sent to Groq.
 
 The AI bot menu also has `/links`, `/musicas`, `/filmes` and `/fotos`, answered from the files on the phone, without using the AI.
+
+If the home address changes, the bot sends you the new one (checked every 5 minutes).

@@ -34,16 +34,38 @@ const run = (cmd, args) => {
 // Private chat with the owner only; everyone else gets no answer.
 const isOwner = (msg) => msg.chat.type === 'private' && String(msg.chat.id) === CHAT_ID;
 
-function links() {
+function enderecos() {
   const net = run('ifconfig', []) || run('ip', ['-4', 'addr']);
   const ips = [...net.matchAll(/inet (?:addr:)?(\d+\.\d+\.\d+\.\d+)/g)].map((m) => m[1]);
-  const casa = ips.find((ip) => /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
-  const fora = ips.find((ip) => { const [a, b] = ip.split('.').map(Number); return a === 100 && b >= 64 && b <= 127; });
+  return {
+    casa: ips.find((ip) => /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)),
+    fora: ips.find((ip) => { const [a, b] = ip.split('.').map(Number); return a === 100 && b >= 64 && b <= 127; }),
+  };
+}
+
+function links() {
+  const { casa, fora } = enderecos();
   return [
     'Seu tocador:',
     casa ? `Em casa (Wi-Fi): http://${casa}:4533` : 'Em casa: celular sem Wi-Fi agora.',
     fora ? `Fora de casa (Tailscale): http://${fora}:4533` : 'Fora de casa: Tailscale desligado.',
   ].join('\n');
+}
+
+// Tells the owner when the home address changes. The last one sent is kept on disk.
+const ARQUIVO_IP = path.join(HOME, 'naspro', 'ip-casa');
+async function vigiarEndereco() {
+  const { casa } = enderecos();
+  if (!casa) return;
+  const anterior = fs.existsSync(ARQUIVO_IP) ? fs.readFileSync(ARQUIVO_IP, 'utf8').trim() : '';
+  if (casa === anterior) return;
+  try {
+    if (anterior) await bot.sendMessage(CHAT_ID, `O endereço de casa mudou.\n${links()}`);
+    fs.mkdirSync(path.dirname(ARQUIVO_IP), { recursive: true });
+    fs.writeFileSync(ARQUIVO_IP, casa);
+  } catch (e) {
+    console.error('[endereco] aviso não enviado; tento de novo depois');
+  }
 }
 
 function status() {
@@ -83,3 +105,6 @@ bot.setMyCommands([
   { command: 'status', description: 'Bateria, espaço e cópia do Drive' },
   { command: 'ajuda', description: 'O que eu sei fazer' },
 ]).catch(() => console.error('Menu nao registrado.'));
+
+vigiarEndereco();
+setInterval(vigiarEndereco, 5 * 60 * 1000);
