@@ -1,11 +1,11 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Copies the Drive folder SERVIDOR to the phone every 15 minutes (one way: Drive -> phone).
-# Optional music filter (rclone --filter-from format): ~/naspor/musicas.filtro
+# Optional music filter (rclone --filter-from format): ~/naspro/musicas.filtro
 # Usage: copiador.sh        loop forever
 #        copiador.sh once   single pass
 REMOTO="musica:SERVIDOR"
 LOCAL="$HOME/SERVIDOR"
-FILTRO="$HOME/naspor/musicas.filtro"
+FILTRO="$HOME/naspro/musicas.filtro"
 MAX_APAGAR=50          # more removals than this: copy only, delete nothing
 MIN_LIVRE_KB=5242880   # keep 5 GB free
 MAX_CALOR=42           # battery degrees Celsius

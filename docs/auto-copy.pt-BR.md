@@ -6,4 +6,4 @@
 - Sem internet, o celular continua tocando o que já tem.
 - Tocador: `http://IP-DO-CELULAR:4533` em qualquer aparelho da casa. Crie a senha antes de passar o endereço.
 
-Instalar: copie `copiador.sh` e `tocador.sh` para `~/naspor/`, rode `pm2 start` nos dois com `--interpreter bash` e depois `pm2 save`.
+Instalar: copie `copiador.sh` e `tocador.sh` para `~/naspro/`, rode `pm2 start` nos dois com `--interpreter bash` e depois `pm2 save`.

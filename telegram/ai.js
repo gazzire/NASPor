@@ -1,4 +1,4 @@
-// NASPor AI chat on Telegram (Groq). Answers only the owner (CHAT_ID in ~/config.env).
+// NASPro AI chat on Telegram (Groq). Answers only the owner (CHAT_ID in ~/config.env).
 // Needs BOT_IA_TOKEN, GROQ_API_KEY and CHAT_ID. Messages are in Portuguese.
 const fs = require('fs');
 const path = require('path');

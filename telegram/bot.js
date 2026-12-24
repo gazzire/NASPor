@@ -1,4 +1,4 @@
-// NASPor Telegram bot. Answers only the owner (CHAT_ID in ~/config.env).
+// NASPro Telegram bot. Answers only the owner (CHAT_ID in ~/config.env).
 // Needs BOT_TOKEN and CHAT_ID. Messages are in Portuguese.
 const fs = require('fs');
 const path = require('path');

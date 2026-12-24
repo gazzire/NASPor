@@ -1,9 +1,9 @@
-# NASPor
+# NASPro
 
 Central de mídia pessoal em um celular Android antigo. [English](README.md)
 
-- [Página](https://gazzire.github.io/NASPor/)
-- [Política de privacidade](https://gazzire.github.io/NASPor/privacy.html)
+- [Página](https://gazzire.github.io/NASPro/)
+- [Política de privacidade](https://gazzire.github.io/NASPro/privacy.html)
 
 ## Guias
 
