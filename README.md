@@ -1,9 +1,9 @@
-# NASPor
+# NASPro
 
 Personal home media center on an old Android phone. [Português](README.pt-BR.md)
 
-- [Home page](https://gazzire.github.io/NASPor/)
-- [Privacy policy](https://gazzire.github.io/NASPor/privacy.html)
+- [Home page](https://gazzire.github.io/NASPro/)
+- [Privacy policy](https://gazzire.github.io/NASPro/privacy.html)
 
 ## Guides
 

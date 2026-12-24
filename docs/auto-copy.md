@@ -6,4 +6,4 @@
 - Without internet, the phone keeps playing what it has.
 - Player: `http://PHONE-IP:4533` from any device at home. Create its password before sharing the address.
 
-Install: copy `copiador.sh` and `tocador.sh` to `~/naspor/`, then `pm2 start` both with `--interpreter bash` and run `pm2 save`.
+Install: copy `copiador.sh` and `tocador.sh` to `~/naspro/`, then `pm2 start` both with `--interpreter bash` and run `pm2 save`.

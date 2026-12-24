@@ -3,4 +3,4 @@
 export ND_ENABLEINSIGHTSCOLLECTOR=false
 export ND_SCANSCHEDULE="@every 15m"
 pasta=$(find "$HOME/SERVIDOR" -mindepth 1 -maxdepth 1 -type d -iname 'music*' | head -1)
-exec navidrome --musicfolder "${pasta:-$HOME/SERVIDOR/MUSIC}" --datafolder "$HOME/naspor/dados" --address 0.0.0.0 --port 4533
+exec navidrome --musicfolder "${pasta:-$HOME/SERVIDOR/MUSIC}" --datafolder "$HOME/naspro/dados" --address 0.0.0.0 --port 4533
