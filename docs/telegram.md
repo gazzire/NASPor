@@ -5,3 +5,7 @@
 - Answers only you, in a private chat.
 
 Setup: create a bot with [BotFather](https://t.me/BotFather), put `BOT_TOKEN` and `CHAT_ID` in `~/config.env`, install `node-telegram-bot-api`, then `pm2 start telegram/bot.js --name bot-servidor` and `pm2 save`. Test offline with `node test.js` inside `telegram/`.
+
+## AI chat
+
+`telegram/ai.js` is a second bot that answers your questions through [Groq](https://console.groq.com). It also answers only you. Add `BOT_IA_TOKEN` and `GROQ_API_KEY` to `~/config.env`; `GROQ_MODEL` is optional. What you write to it is sent to Groq.
