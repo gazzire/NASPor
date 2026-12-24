@@ -10,3 +10,5 @@ One address for the whole house: `http://PHONE-IP:8080` (use the Tailscale IP to
 Install: copy `web/painel.js` to `~/naspro/`, `pm2 start ~/naspro/painel.js --name painel`, `pm2 save`. The player needs `ND_BASEURL=/musicas` (already in `tocador.sh`).
 
 Inside the player, the **Início** button opens the home screen on top, without stopping the music.
+
+**Dashboard** (button at the top): battery temperature, charge, charger, battery health, space, memory, uptime, running programs and library, refreshed every 30 seconds.

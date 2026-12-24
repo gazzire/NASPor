@@ -3,6 +3,7 @@
 // No dependencies. Messages are in Portuguese.
 const fs = require('fs');
 const http = require('http');
+const os = require('os');
 const path = require('path');
 const { execFile } = require('child_process');
 
@@ -36,17 +37,20 @@ async function estado() {
     run('df', ['-Pk', HOME]),
     run('pm2', ['jlist']),
   ]);
-  const e = { avisos: [], linha: [], programas: {} };
+  const e = { avisos: [], linha: [], programas: {}, bateria: null, disco: null };
   try {
     const b = JSON.parse(bateria);
     const t = Math.round(b.temperature);
+    e.bateria = b;
     e.linha.push(`Bateria ${b.percentage}%${b.plugged === 'UNPLUGGED' ? ' (fora da tomada)' : ''}`, `temperatura ${t} °C`);
     if (t >= 42) e.avisos.push('Celular quente');
     if (b.percentage <= 20 && b.plugged === 'UNPLUGGED') e.avisos.push('Coloque na tomada');
   } catch (err) {
     e.linha.push('bateria sem leitura');
   }
-  const livre = df.trim().split('\n').pop().split(/\s+/)[3];
+  const colunas = df.trim().split('\n').pop().split(/\s+/);
+  const livre = colunas[3];
+  if (livre) e.disco = { total: Number(colunas[1]), livre: Number(livre) };
   if (livre) e.linha.push(`${Math.round(livre / 1048576)} GB livres`);
   try {
     for (const p of JSON.parse(pm2)) e.programas[p.name] = p.pm2_env.status === 'online';
@@ -99,6 +103,9 @@ a:focus-visible{outline:3px solid var(--foto);outline-offset:3px}
 .porta:hover{filter:brightness(1.07)}
 .principal{display:block;margin-top:16px;padding:19px;border-radius:99px;background:var(--tinta);color:var(--parede);font-weight:800;font-size:20px;text-align:center}
 .faixa{background:var(--papel);border-radius:16px;padding:16px 18px;margin-top:12px}
+.item{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--linha)}
+.item b{text-align:right}
+.faixa h2{margin-bottom:8px;font-size:20px}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:20px}
 .grade img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 @media(max-width:420px){.porta{padding:18px}h2{font-size:22px}}`;
@@ -107,7 +114,7 @@ const disco = '<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy
 const pelicula = `<svg viewBox="0 0 200 40" aria-hidden="true"><g fill="#fff" fill-opacity=".28">${[8, 40, 72, 104, 136, 168].map((x) => `<rect x="${x}" y="0" width="22" height="9" rx="2"/><rect x="${x}" y="31" width="22" height="9" rx="2"/>`).join('')}</g></svg>`;
 const paisagem = '<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><circle cx="150" cy="32" r="15" fill="#fff" fill-opacity=".8"/><path d="M0 100V70L55 35l40 38 35-22 70 49Z" fill="#8a5a00" fill-opacity=".35"/></svg>';
 
-const pagina = (corpo, voltar) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NASPro</title>${voltar ? '' : '<meta http-equiv="refresh" content="60">'}<style>${CSS}</style></head><body><main><div class="topo">${voltar ? '<a class="pilula" href="/">Voltar</a>' : '<span class="marca">NASPro</span><a class="pilula" href="/conectores">Conectores</a>'}</div>${corpo}</main></body></html>`;
+const pagina = (corpo, voltar, segundos = voltar ? 0 : 60) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NASPro</title>${segundos ? `<meta http-equiv="refresh" content="${segundos}">` : ''}<style>${CSS}</style></head><body><main><div class="topo">${voltar ? '<a class="pilula" href="/">Voltar</a>' : '<span class="marca">NASPro</span><span><a class="pilula" href="/dashboard">Dashboard</a> <a class="pilula" href="/conectores">Conectores</a></span>'}</div>${corpo}</main></body></html>`;
 
 async function inicio() {
   const e = await estado();
@@ -124,6 +131,56 @@ ${copia ? `<p class="suave">Última cópia do Drive: ${esc(copia)}</p>` : ''}
 <a class="porta foto" href="/fotos">${paisagem}<h2>Fotos</h2><span>${fotos ? `${fotos} no celular` : 'Nenhuma ainda'}</span></a>
 </div>
 <a class="principal" href="https://drive.google.com/drive/search?q=SERVIDOR" target="_blank" rel="noopener">Adicionar arquivos no Drive</a>`);
+}
+
+const gb = (kb) => (kb / 1048576).toFixed(1).replace('.', ',');
+const NOMES = { painel: 'Tela do NASPro', tocador: 'Tocador de músicas', copiador: 'Cópia do Drive', 'bot-servidor': 'NASPro SYS (Telegram)', 'telegram-ia-bridge': 'NASPro IA (Telegram)', 'pm2-logrotate': 'Limpeza dos registros' };
+
+function memoria() {
+  try {
+    const m = fs.readFileSync('/proc/meminfo', 'utf8');
+    const v = (nome) => Number(m.match(new RegExp(`^${nome}:\\s+(\\d+)`, 'm'))[1]);
+    return `${gb(v('MemTotal') - v('MemAvailable'))} de ${gb(v('MemTotal'))} GB em uso`;
+  } catch (e) {
+    return 'sem leitura';
+  }
+}
+
+function ligadoHa() {
+  try {
+    const min = Math.floor(os.uptime() / 60);
+    return `${Math.floor(min / 1440)} dias, ${Math.floor(min / 60) % 24} h e ${min % 60} min`;
+  } catch (e) {
+    return 'sem leitura';
+  }
+}
+
+async function dashboard() {
+  const e = await estado();
+  const b = e.bateria;
+  const bloco = (titulo, linhas) => `<div class="faixa"><h2>${titulo}</h2>${linhas.map(([n, v]) => `<p class="item"><span class="suave">${n}</span><b>${esc(v)}</b></p>`).join('')}</div>`;
+  const saude = { GOOD: 'boa', OVERHEAT: 'superaquecida', COLD: 'fria', DEAD: 'ruim', OVER_VOLTAGE: 'tensão alta' };
+  return pagina(`<h1>Dashboard</h1>
+<p class="estado${e.avisos.length ? ' alerta' : ''}"><span class="ponto"></span>${esc(e.avisos.length ? e.avisos.join(', ') : 'Tudo funcionando')}</p>
+${bloco('Temperatura e bateria', b ? [
+    ['Temperatura da bateria', `${Number(b.temperature).toFixed(1).replace('.', ',')} °C`],
+    ['Carga', `${b.percentage}%`],
+    ['Tomada', b.plugged === 'UNPLUGGED' ? 'fora da tomada' : 'ligado na tomada'],
+    ['Saúde da bateria', saude[b.health] || 'não informada'],
+  ] : [['Bateria', 'sem leitura']])}
+${bloco('Aparelho', [
+    ['Espaço livre', e.disco ? `${gb(e.disco.livre)} de ${gb(e.disco.total)} GB` : 'sem leitura'],
+    ['Memória', memoria()],
+    ['Ligado há', ligadoHa()],
+  ])}
+${bloco('Programas', Object.entries(e.programas).map(([n, ok]) => [NOMES[n] || n, ok ? 'ligado' : 'PARADO']))}
+${bloco('Acervo', [
+    ['Músicas', contarMusicas()],
+    ['Filmes', listarFilmes().length],
+    ['Fotos', listarFotos().length],
+    ['Última cópia do Drive', ultimaCopia() || 'ainda não registrada'],
+  ])}
+<p class="suave">Atualiza sozinho a cada 30 segundos.</p>`, true, 30);
 }
 
 function filmes() {
@@ -263,7 +320,7 @@ async function atender(req, res) {
     res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arquivo).toLowerCase()] });
     return fs.createReadStream(arquivo).on('error', () => res.destroy()).pipe(res);
   }
-  const rotas = { '/': inicio, '/filmes': filmes, '/fotos': fotos, '/conectores': conectores };
+  const rotas = { '/': inicio, '/dashboard': dashboard, '/filmes': filmes, '/fotos': fotos, '/conectores': conectores };
   if (!Object.hasOwn(rotas, url)) { res.writeHead(302, { Location: '/' }); return res.end(); }
   const html = await rotas[url](req);
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
