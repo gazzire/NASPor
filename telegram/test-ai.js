@@ -34,7 +34,18 @@ Module._load = function (nome, ...resto) {
   if (nome === 'https' && !real) return groqFalsa;
   return load.call(this, nome, ...resto);
 };
-if (!real) Object.assign(process.env, { BOT_IA_TOKEN: 'teste', GROQ_API_KEY: 'teste', CHAT_ID: '111111' });
+if (!real) {
+  // Fake library in a temporary HOME.
+  const fs = require('fs');
+  const path = require('path');
+  const home = fs.mkdtempSync(path.join(require('os').tmpdir(), 'naspro-'));
+  for (const f of ['MUSICAS/Artista/Disco/a.flac', 'FIILMES/Um Filme/um.mp4', 'IMAGEM/foto.jpg']) {
+    const destino = path.join(home, 'SERVIDOR', f);
+    fs.mkdirSync(path.dirname(destino), { recursive: true });
+    fs.writeFileSync(destino, '');
+  }
+  Object.assign(process.env, { HOME: home, BOT_IA_TOKEN: 'teste', GROQ_API_KEY: 'teste', CHAT_ID: '111111' });
+}
 require('./ai.js');
 const msg = (id, text, type = 'private') => ({ chat: { id, type }, text });
 (async () => {
@@ -52,5 +63,10 @@ const msg = (id, text, type = 'private') => ({ chat: { id, type }, text });
   assert.strictEqual(chamadas, 0);
   await receber(msg(dono, 'pergunta'));
   assert.strictEqual(enviados.length, 3, 'long answer must be split');
+  for (const c of ['/musicas', '/filmes', '/fotos']) await receber(msg(dono, c));
+  assert.match(enviados[3], /Artista: 1/);
+  assert.match(enviados[4], /Um Filme/);
+  assert.match(enviados[5], /Fotos no celular: 1/);
+  assert.strictEqual(chamadas, 1, 'commands must not call the AI');
   console.log('OK');
 })();
