@@ -121,6 +121,36 @@
     enviar('/controle/resultado', { n: pedido.n, texto });
   };
 
+  // Way back to the NASPro screen (movies, photos, add files) from inside the player.
+  const inicio = document.createElement('a');
+  inicio.href = '/';
+  inicio.textContent = '⌂ Início';
+  inicio.setAttribute('translate', 'no');
+  inicio.style.cssText = 'position:fixed;left:12px;bottom:96px;z-index:2000;padding:12px 20px;border-radius:99px;background:#f0b23a;color:#2b1c00;font:700 16px system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.5)';
+  document.body.appendChild(inicio);
+  // The NASPro screen opens on top of the player, so the music keeps playing.
+  let sobre = null;
+  const fechar = () => {
+    sobre.remove();
+    sobre = null;
+    inicio.textContent = '⌂ Início';
+  };
+  inicio.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    if (sobre) return fechar();
+    sobre = document.createElement('iframe');
+    sobre.src = '/';
+    sobre.title = 'NASPro';
+    sobre.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1999;background:#161c2e';
+    // Choosing Músicas inside it just goes back to the player.
+    sobre.addEventListener('load', () => {
+      if (sobre && sobre.contentWindow.location.pathname.startsWith('/musicas')) fechar();
+    });
+    inicio.textContent = '♫ Voltar à música';
+    document.body.appendChild(sobre);
+    return undefined;
+  });
+
   // The last player that was used is the one that obeys.
   addEventListener('pointerdown', () => enviar('/controle/ativo'), true);
   document.addEventListener('play', () => enviar('/controle/ativo'), true);
