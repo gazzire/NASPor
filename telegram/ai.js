@@ -2,6 +2,7 @@
 // Needs BOT_IA_TOKEN, GROQ_API_KEY and CHAT_ID. Messages are in Portuguese.
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
 const https = require('https');
 const { execFileSync } = require('child_process');
 const TelegramBot = require('node-telegram-bot-api');
@@ -27,6 +28,7 @@ const AJUDA = [
   '/musicas - artistas no celular',
   '/filmes - filmes no celular',
   '/fotos - quantas fotos há',
+  'Controle do tocador que está aberto: toca Pink Floyd, toca The Wall, toca qualquer coisa, pausa, continua, para, próxima, anterior, mais alto, mais baixo, o que está tocando.',
   'Escreva qualquer pergunta e a IA responde.',
 ].join('\n');
 
@@ -92,6 +94,43 @@ function links() {
 
 const COMANDOS = { links, musicas, filmes, fotos };
 
+// Turns a phrase into a remote-control command; null means it is a question for the AI.
+function pedidoDeControle(texto) {
+  const t = texto.trim().replace(/^\//, '').replace(/[.!?]+$/, '').trim();
+  const fixos = [
+    [/^(pausa|pausar|pause)( a m[uú]sica)?$/i, 'pausa'],
+    [/^(continua|continuar|volta a tocar|play)$/i, 'continua'],
+    [/^(para|parar|pare|stop)( a m[uú]sica| de tocar)?$/i, 'para'],
+    [/^(pr[oó]xima|pula)( m[uú]sica| faixa| essa)?$/i, 'proxima'],
+    [/^(m[uú]sica |faixa )?anterior$/i, 'anterior'],
+    [/^(mais alto|aumenta( o (som|volume))?)$/i, 'alto'],
+    [/^(mais baixo|(abaixa|diminui)( o (som|volume))?)$/i, 'baixo'],
+    [/^(tocando|o que (est[aá]|t[aá]) tocando)$/i, 'tocando'],
+  ];
+  const fixo = fixos.find(([re]) => re.test(t));
+  if (fixo) return { acao: fixo[1] };
+  const m = t.match(/^(toca|tocar|toque|coloca|bota)(?:\s+(.*))?$/i);
+  if (!m) return null;
+  const alvo = (m[2] || '')
+    .replace(/^(a m[uú]sica|o disco|o [aá]lbum|a banda|m[uú]sicas? d[aeo]s?)\s+/i, '')
+    .replace(/^(qualquer (coisa|m[uú]sica)|algo|alguma coisa|m[uú]sica)$/i, '');
+  return { acao: 'tocar', alvo };
+}
+
+function controlar(pedido) {
+  return new Promise((ok) => {
+    const req = http.request({ host: '127.0.0.1', port: 8080, path: '/controle', method: 'POST' }, (res) => {
+      res.setEncoding('utf8');
+      let raw = '';
+      res.on('data', (c) => { raw += c; });
+      res.on('end', () => { try { ok(JSON.parse(raw).texto); } catch (e) { ok('A tela do NASPro não respondeu.'); } });
+    });
+    req.on('error', () => ok('A tela do NASPro está desligada no celular.'));
+    req.setTimeout(25000, () => req.destroy(new Error('demorou')));
+    req.end(JSON.stringify(pedido));
+  });
+}
+
 function perguntar(texto) {
   return new Promise((resolve, reject) => {
     const body = JSON.stringify({ model: MODELO, messages: [{ role: 'user', content: texto }] });
@@ -135,6 +174,8 @@ bot.on('message', async (msg) => {
   if (!msg.text || !isOwner(msg)) return;
   const id = msg.chat.id;
   try {
+    const pedido = pedidoDeControle(msg.text);
+    if (pedido) return await enviar(id, await controlar(pedido));
     if (msg.text.startsWith('/')) {
       const nome = msg.text.slice(1).split(/[\s@]/)[0];
       return await enviar(id, Object.hasOwn(COMANDOS, nome) ? COMANDOS[nome]() : AJUDA);
@@ -152,5 +193,10 @@ bot.setMyCommands([
   { command: 'musicas', description: 'Artistas no celular' },
   { command: 'filmes', description: 'Filmes no celular' },
   { command: 'fotos', description: 'Fotos no celular' },
+  { command: 'pausa', description: 'Pausar a música' },
+  { command: 'continua', description: 'Continuar a música' },
+  { command: 'proxima', description: 'Próxima faixa' },
+  { command: 'para', description: 'Parar a música' },
+  { command: 'tocando', description: 'O que está tocando' },
   { command: 'ajuda', description: 'Como usar' },
 ]).catch(() => console.error('Menu nao registrado.'));

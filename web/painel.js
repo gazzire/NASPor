@@ -163,11 +163,83 @@ ${linha('NASPro IA (Telegram)', e.programas['telegram-ia-bridge'], 'ligado')}
 ${linha('Tailscale', tailscale || reservado(req), 'ligado')}`, true);
 }
 
+// Remote control: the bot (on this phone) sends a command, the open player obeys.
+const tocadores = new Map(); // id -> { res, uso }
+const pendentes = new Map(); // n -> answer callback
+let contador = 0;
+
+const corpo = (req) => new Promise((ok) => {
+  let s = '';
+  req.on('data', (c) => { s += c; if (s.length > 4000) req.destroy(); });
+  req.on('end', () => { try { ok(JSON.parse(s)); } catch (e) { ok({}); } });
+});
+
+function ouvir(req, res) {
+  const id = new URL(req.url, 'http://x').searchParams.get('id') || String(Date.now());
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+  res.write(':ok\n\n');
+  tocadores.set(id, { res, uso: tocadores.get(id)?.uso || Date.now() });
+  const vivo = setInterval(() => res.write(':vivo\n\n'), 25000);
+  res.on('close', () => { clearInterval(vivo); if (tocadores.get(id)?.res === res) tocadores.delete(id); });
+}
+
+async function comandar(req, res) {
+  const ip = req.socket.remoteAddress || '';
+  if (!/^(::ffff:)?127\.0\.0\.1$|^::1$/.test(ip)) { res.writeHead(403); return res.end(); }
+  const { acao, alvo } = await corpo(req);
+  const responder = (texto) => { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ texto })); };
+  const escolhido = [...tocadores.values()].sort((a, b) => b.uso - a.uso)[0];
+  if (!escolhido) return responder('Nenhum tocador aberto. Abra o NASPro, toque em Músicas e peça de novo.');
+  const n = ++contador;
+  const prazo = setTimeout(() => { pendentes.delete(n); responder('O tocador não respondeu. Atualize a página dele (F5).'); }, 20000);
+  pendentes.set(n, (texto) => { clearTimeout(prazo); pendentes.delete(n); responder(texto); });
+  return escolhido.res.write(`data: ${JSON.stringify({ n, acao, alvo })}\n\n`);
+}
+
+// Returns true when the request belongs to the remote control.
+async function controle(req, res, url) {
+  if (url === '/controle.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(fs.readFileSync(path.join(__dirname, 'controle.js')));
+  } else if (url === '/controle/eventos') ouvir(req, res);
+  else if (url === '/controle' && req.method === 'POST') await comandar(req, res);
+  else if ((url === '/controle/resultado' || url === '/controle/ativo') && req.method === 'POST') {
+    const d = await corpo(req);
+    const t = tocadores.get(d.id);
+    if (t) t.uso = Date.now();
+    if (url.endsWith('resultado')) pendentes.get(d.n)?.(String(d.texto).slice(0, 500));
+    res.writeHead(204);
+    res.end();
+  } else return false;
+  return true;
+}
+
 // Everything under /musicas goes to the player (Navidrome with ND_BASEURL=/musicas).
 function tocador(req, res) {
+  // The player page gets the remote-control script, so it cannot come compressed or cached.
+  const tela = req.method === 'GET' && /^\/musicas\/app\/(index\.html)?(\?.*)?$/.test(req.url);
+  if (tela) {
+    delete req.headers['accept-encoding'];
+    delete req.headers['if-none-match'];
+    delete req.headers['if-modified-since'];
+  }
   const pedido = http.request({ host: '127.0.0.1', port: TOCADOR, path: req.url, method: req.method, headers: req.headers }, (r) => {
-    res.writeHead(r.statusCode, r.headers);
-    r.pipe(res);
+    if (!tela || r.statusCode !== 200) {
+      res.writeHead(r.statusCode, r.headers);
+      return r.pipe(res);
+    }
+    let html = '';
+    r.setEncoding('utf8');
+    r.on('data', (c) => { html += c; });
+    r.on('end', () => {
+      const novo = html.replace('</body>', '<script src="/controle.js" defer></script></body>');
+      const cabecalhos = { ...r.headers, 'content-length': Buffer.byteLength(novo), 'cache-control': 'no-store' };
+      delete cabecalhos.etag;
+      delete cabecalhos['transfer-encoding'];
+      res.writeHead(200, cabecalhos);
+      res.end(novo);
+    });
+    return undefined;
   });
   pedido.on('error', () => {
     if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -183,6 +255,7 @@ async function atender(req, res) {
   const url = req.url.split('?')[0];
   if (url === '/musicas' || url === '/musicas/') { res.writeHead(302, { Location: '/musicas/app/' }); return res.end(); }
   if (url.startsWith('/musicas/')) return tocador(req, res);
+  if (await controle(req, res, url)) return undefined;
   const foto = url.match(/^\/foto\/(\d+)$/);
   if (foto) {
     const arquivo = reservado(req) && listarFotos()[Number(foto[1])];
