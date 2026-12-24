@@ -84,9 +84,9 @@ function links() {
   const casa = ips.find((ip) => /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
   const fora = ips.find((ip) => { const [a, b] = ip.split('.').map(Number); return a === 100 && b >= 64 && b <= 127; });
   return [
-    'Seu tocador:',
-    casa ? `Em casa (Wi-Fi): http://${casa}:4533` : 'Em casa: celular sem Wi-Fi agora.',
-    fora ? `Fora de casa (Tailscale): http://${fora}:4533` : 'Fora de casa: Tailscale desligado.',
+    'NASPro:',
+    casa ? `Em casa (Wi-Fi): http://${casa}:8080` : 'Em casa: celular sem Wi-Fi agora.',
+    fora ? `Fora de casa (Tailscale): http://${fora}:8080` : 'Fora de casa: Tailscale desligado.',
   ].join('\n');
 }
 

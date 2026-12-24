@@ -46,9 +46,9 @@ function enderecos() {
 function links() {
   const { casa, fora } = enderecos();
   return [
-    'Seu tocador:',
-    casa ? `Em casa (Wi-Fi): http://${casa}:4533` : 'Em casa: celular sem Wi-Fi agora.',
-    fora ? `Fora de casa (Tailscale): http://${fora}:4533` : 'Fora de casa: Tailscale desligado.',
+    'NASPro:',
+    casa ? `Em casa (Wi-Fi): http://${casa}:8080` : 'Em casa: celular sem Wi-Fi agora.',
+    fora ? `Fora de casa (Tailscale): http://${fora}:8080` : 'Fora de casa: Tailscale desligado.',
   ].join('\n');
 }
 
