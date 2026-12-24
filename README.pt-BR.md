@@ -8,3 +8,4 @@ Central de mídia pessoal em um celular Android antigo. [English](README.md)
 ## Guias
 
 - [Ligar o Google Drive](docs/drive.pt-BR.md)
+- [Cópia automática e tocador](docs/auto-copy.pt-BR.md)

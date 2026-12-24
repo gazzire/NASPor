@@ -1,0 +1,9 @@
+# Automatic copy and player · [Português](auto-copy.pt-BR.md)
+
+- What you put in the Drive folder `SERVIDOR` reaches the phone within 15 minutes.
+- What you remove from Drive is removed from the phone. If more than 50 files vanish at once, nothing is deleted.
+- The copy pauses below 5 GB free or with the battery at 42 °C or more.
+- Without internet, the phone keeps playing what it has.
+- Player: `http://PHONE-IP:4533` from any device at home. Create its password before sharing the address.
+
+Install: copy `copiador.sh` and `tocador.sh` to `~/naspor/`, then `pm2 start` both with `--interpreter bash` and run `pm2 save`.
