@@ -311,8 +311,8 @@ h2{font-size:19px;padding:12px 4vw 0}
 @media(prefers-reduced-motion:reduce){.capa{transition:none}}
 .outro{background:rgba(120,120,128,.65);font-weight:800;font-size:17px;padding:14px 22px;border-radius:6px}
 .ficha{min-height:max(420px,80vh)}
-.temporadas{display:flex;flex-wrap:wrap;gap:8px;padding:10px 4vw}
-.temporadas a{padding:10px 18px;border-radius:99px;background:#1c1c22;font-weight:800}
+.temporadas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 4vw;max-width:34em}
+.temporadas a{text-align:center;white-space:nowrap;padding:12px 4px;border-radius:99px;background:#1c1c22;font-weight:800}
 .temporadas a[aria-current]{background:#f0b23a;color:#111}
 .episodios{display:flex;flex-direction:column;gap:8px;padding:10px 4vw 30px;max-width:60em}
 .episodio{position:relative;display:flex;gap:14px;align-items:center;background:#1c1c22;border-radius:8px;padding:14px 16px;overflow:hidden}
