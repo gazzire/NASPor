@@ -202,8 +202,12 @@ const acharFilme = (rel) => listarFilmes().find((f) => relativo(f) === rel);
 const nomeFilme = (f) => path.basename(f, path.extname(f));
 
 // On Android the link opens VLC; on a computer the movie plays in the page itself.
-function linkFilme(req, f) {
-  if (!/Android/i.test(req.headers['user-agent'] || '')) return `/assistir/${relativo(f)}`;
+// The cover plays in the browser on every device; VLC is the second choice on the movie screen.
+const linkFilme = (req, f) => `/assistir/${relativo(f)}`;
+
+// Android opens VLC straight away; computers get a small playlist file that VLC opens.
+function linkVlc(req, f) {
+  if (!/Android/i.test(req.headers['user-agent'] || '')) return `/atalho/${relativo(f)}`;
   return `intent://${req.headers.host}/filme/${relativo(f)}#Intent;scheme=http;type=video/*;package=org.videolan.vlc;S.title=${encodeURIComponent(nomeFilme(f))};end`;
 }
 
@@ -257,7 +261,7 @@ function fichaFilme(f) {
 }
 
 // The computer player. VLC stays as a second choice, for a format the browser cannot play.
-const assistir = (f) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fichaFilme(f).titulo)}</title><style>*{margin:0;padding:0}body{background:#000;color:#fff;font:600 15px "Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}nav{display:flex;justify-content:space-between;gap:12px;padding:12px 16px}a{color:#fff}video{flex:1;min-height:0;width:100%;background:#000}p{padding:0 16px 12px;color:#ffb4a8}</style></head><body><nav><a href="/filmes">← Filmes</a><a href="/atalho/${relativo(f)}">Abrir no VLC</a></nav>
+const assistir = (req, f) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fichaFilme(f).titulo)}</title><style>*{margin:0;padding:0}body{background:#000;color:#fff;font:600 15px "Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}nav{display:flex;justify-content:space-between;gap:12px;padding:12px 16px}a{color:#fff}video{flex:1;min-height:0;width:100%;background:#000}p{padding:0 16px 12px;color:#ffb4a8}</style></head><body><nav><a href="/filmes">← Filmes</a><a href="${esc(linkVlc(req, f))}" target="_blank">Abrir no VLC</a></nav>
 <video src="/filme/${relativo(f)}" controls autoplay playsinline></video><p id="erro" hidden>O navegador não toca este formato. Use "Abrir no VLC".</p>
 <script>document.querySelector('video').addEventListener('error', () => { document.querySelector('#erro').hidden = false; });</script></body></html>`;
 
@@ -372,7 +376,7 @@ async function cinema(req, res, url) {
   if (m[1] === 'filme') enviarVideo(req, res, f);
   else if (m[1] === 'assistir') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(assistir(f));
+    res.end(assistir(req, f));
   }
   else if (m[1] === 'atalho') {
     res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(nomeFilme(f))}.m3u` });
