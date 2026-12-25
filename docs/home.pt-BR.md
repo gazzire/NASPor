@@ -8,7 +8,7 @@ Um endereço só para a casa: `http://IP-DO-CELULAR:8080` (use o IP do Tailscale
 - A tela Conectores mostra os links de uso (o do Tailscale e o do Wi-Fi de casa), lidos a cada visita, com botão de copiar.
 - As fotos só aparecem pelo Tailscale, não para outras pessoas num Wi-Fi compartilhado.
 
-Instalar: copie `web/painel.js`, `web/controle.js` e `web/icone-*.png` para `~/naspro/`, `pm2 start ~/naspro/painel.js --name painel`, `pm2 save`. O tocador precisa de `ND_BASEURL=/musicas` (já está no `tocador.sh`).
+Instalar: copie `web/painel.js`, `web/controle.js`, `web/series.js`, `web/capas.js` e `web/icone-*.png` para `~/naspro/`, `pm2 start ~/naspro/painel.js --name painel`, `pm2 save`. O tocador precisa de `ND_BASEURL=/musicas` (já está no `tocador.sh`).
 
 Dentro do tocador, o botão **Início** abre a tela inicial por cima, sem parar a música.
 
@@ -19,3 +19,7 @@ Dentro do tocador, o botão **Início** abre a tela inicial por cima, sem parar 
 **Dashboard** (botão no topo): temperatura da bateria, carga, tomada, saúde da bateria, espaço, memória, tempo ligado, programas e acervo, atualizado a cada 30 segundos.
 
 **Capa e dados:** coloque `<nome do filme>.jpg` (capa), `-fundo.jpg` (fundo) e `.json` (`nota`, `classificacao`, `duracao`, `genero`, `sinopse`) ao lado do filme no Drive ou em `~/naspro/info/`.
+
+## Filmes e séries
+
+Toque na capa para ver a sinopse e depois assistir. Uma pasta com episódios (`S01E02`, `1x02`, `Temporada 1`, ou dentro de uma pasta `Séries`) abre a lista de episódios e continua de onde parou. Guarde as séries dentro da pasta de filmes. O VLC guarda a própria posição.
