@@ -280,7 +280,7 @@ function extras(f) {
 }
 
 function filmes(req) {
-  if (!reservado(req)) return cinemaPagina('<p class="vazio">Para assistir, abra o NASPro pelo endereço do Tailscale.</p>');
+  if (!emCasa(req)) return cinemaPagina('<p class="vazio">Para assistir, use o Wi-Fi de casa ou o Tailscale.</p>');
   const lista = listarFilmes();
   if (!lista.length) return cinemaPagina('<p class="vazio">Ainda não há filmes. Coloque-os na pasta de filmes do Drive.</p>');
   const recentes = [...lista].sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
@@ -363,11 +363,11 @@ async function quadroDe(f, tipo) {
   return fs.existsSync(pronta) ? pronta : null;
 }
 
-// Movies and covers, only through Tailscale. Returns true when the request was theirs.
+// Movies and covers, on the home Wi-Fi or through Tailscale. Returns true when the request was theirs.
 async function cinema(req, res, url) {
   const m = url.match(/^\/(filme|capa|fundo|atalho|assistir)\/(.+)$/);
   if (!m) return false;
-  const f = reservado(req) && acharFilme(m[2]);
+  const f = emCasa(req) && acharFilme(m[2]);
   if (!f) { res.writeHead(404); res.end(); return true; }
   if (m[1] === 'filme') enviarVideo(req, res, f);
   else if (m[1] === 'assistir') {
@@ -395,6 +395,10 @@ const reservado = (req) => {
   const [a, b] = ip.split('.').map(Number);
   return ip === '127.0.0.1' || ip === '::1' || (a === 100 && b >= 64 && b <= 127);
 };
+
+// Movies are also open to whoever is on the home network (private addresses).
+const emCasa = (req) => reservado(req)
+  || /^(::ffff:)?(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(req.socket.remoteAddress || '');
 
 function fotos(req) {
   const lista = listarFotos();
@@ -446,12 +450,33 @@ async function conectores(req) {
   const e = await estado();
   const copia = ultimaCopia();
   const linha = (nome, ok, texto) => `<p class="faixa"><b>${nome}</b>: ${ok ? texto : 'desligado'}</p>`;
-  const tailscale = /inet (addr:)?100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(await run('ifconfig', []));
+  // Read on every visit, so a new address shows up by itself.
+  const ips = [...(await run('ifconfig', [])).matchAll(/inet (?:addr:)?(\d+\.\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+  const casa = ips.find((ip) => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
+  const tailscale = ips.find((ip) => /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip));
+  const link = (nome, ip, onde) => {
+    if (!ip) return '';
+    const url = `http://${ip}:${req.socket.localPort}`;
+    return `<div class="faixa"><b>${nome}</b><p><a href="${url}">${url}</a></p><p class="suave">${onde}</p><button type="button" data-link="${url}">Copiar</button></div>`;
+  };
   return pagina(`<h1>Conectores</h1>
 ${linha('Google Drive', e.programas.copiador && copia, `copiando, última vez ${esc(copia)}`)}
 ${linha('NASPro SYS (Telegram)', e.programas['bot-servidor'], 'ligado')}
 ${linha('NASPro IA (Telegram)', e.programas['telegram-ia-bridge'], 'ligado')}
-${linha('Tailscale', tailscale || reservado(req), 'ligado')}`, true);
+${linha('Tailscale', tailscale || reservado(req), 'ligado')}
+<h2 style="margin-top:24px">Links de uso</h2>
+${link('Fixo', tailscale, 'Em qualquer lugar, com o Tailscale ligado. Abre tudo.')}
+${link('Casa', casa, 'Só no Wi-Fi de casa. Abre música e filmes.')}
+<script>
+// The clipboard API needs https, so copy the old way.
+for (const b of document.querySelectorAll('[data-link]')) b.onclick = () => {
+  const t = document.body.appendChild(document.createElement('textarea'));
+  t.value = b.dataset.link;
+  t.select();
+  b.textContent = document.execCommand('copy') ? 'Copiado' : 'Segure o link para copiar';
+  t.remove();
+};
+</script>`, true);
 }
 
 // Remote control: the bot (on this phone) sends a command, the open player obeys.

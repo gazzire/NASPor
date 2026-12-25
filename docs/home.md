@@ -4,7 +4,8 @@ One address for the whole house: `http://PHONE-IP:8080` (use the Tailscale IP to
 
 - A warning appears only when something is wrong; the readings are in the dashboard.
 - Music opens inside it, under `/musicas`, with the player password.
-- The movie screen is dark, with a side menu, a highlight on top (the newest movie, with synopsis from a `.txt` of the same name) and rows of covers, one for each folder; a tap opens VLC on Android; on a computer the movie plays in the page, with "Abrir no VLC" as a second choice. Only through Tailscale. The cover is an image with the movie's name, or a scene taken with `ffmpeg`.
+- The movie screen is dark, with a side menu, a highlight on top (the newest movie, with synopsis from a `.txt` of the same name) and rows of covers, one for each folder; a tap opens VLC on Android; on a computer the movie plays in the page, with "Abrir no VLC" as a second choice. On the home Wi-Fi or through Tailscale. The cover is an image with the movie's name, or a scene taken with `ffmpeg`.
+- The Connectors screen shows the links to use (the Tailscale one and the home Wi-Fi one), read at each visit, with a copy button.
 - Photos are shown only through Tailscale, not to others on a shared Wi-Fi.
 
 Install: copy `web/painel.js`, `web/controle.js` and `web/icone-*.png` to `~/naspro/`, `pm2 start ~/naspro/painel.js --name painel`, `pm2 save`. The player needs `ND_BASEURL=/musicas` (already in `tocador.sh`).
