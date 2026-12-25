@@ -368,7 +368,7 @@ function ficha(req, f, serie) {
   const alvo = serie ? proximoDe(serie, todas) : { f };
   const { titulo, dados } = serie ? { titulo: serie.nome, dados: `${serie.episodios.length} episódios` } : fichaFilme(f);
   const mais = extras(alvo.f);
-  const linha = [dados, mais.classificacao, serie ? '' : mais.duracao, mais.genero].filter(Boolean).join(' · ');
+  const linha = [mais.nota && `★ ${mais.nota} IMDb`, dados, mais.classificacao, serie ? '' : mais.duracao, mais.genero].filter(Boolean).join(' · ');
   const p = todas[relativo(alvo.f)];
   const nome = serie ? ` ${rotulo(alvo)}` : '';
   const botao = começado(p) ? `▶ Continuar${nome} (${relogio(p.t)})` : `▶ Assistir${nome}`;
