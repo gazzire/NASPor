@@ -12,7 +12,7 @@ Install: copy `web/painel.js`, `web/controle.js` and `web/icone-*.png` to `~/nas
 
 Inside the player, the **Início** button opens the home screen on top, without stopping the music.
 
-**Remote control** (`/controle`, button on the home screen): a round button (volume, previous, next, play/pause), cover, song and artist and a search box, for the player that is open. On the home Wi-Fi or through Tailscale.
+**Remote control** (`/controle`, button on the home screen): a round button (volume, previous, next, play/pause), cover and song name and a search box, for the player that is open. On the home Wi-Fi or through Tailscale.
 
 **Install as an app** (optional): in Chrome on the phone, ⋮ → Add to Home screen; on a computer, ⋮ → Cast, save and share → Install page as app.
 
