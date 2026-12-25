@@ -386,9 +386,6 @@ async function cinema(req, res, url) {
   return true;
 }
 
-// Artists are the folders right inside the music folder.
-const listarArtistas = () => pastas(/^m[uú]sic/i).flatMap((d) => entradas(d).filter((e) => e.isDirectory()).map((e) => e.name)).sort((a, b) => a.localeCompare(b, 'pt'));
-
 // Photos are shown only on the phone itself or through Tailscale, never to others on a shared Wi-Fi.
 const reservado = (req) => {
   const ip = (req.socket.remoteAddress || '').replace('::ffff:', '');
@@ -477,7 +474,7 @@ function botoesDoControle() {
 }
 
 const CSS_CONTROLE = `<style>
-.disco{display:block;width:min(240px,62vw);aspect-ratio:1;object-fit:cover;margin:14px auto 12px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.disco{display:block;width:min(440px,100%);aspect-ratio:1;object-fit:cover;margin:14px auto 12px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .faixa-atual{text-align:center;min-height:3.4em}
 .faixa-atual b{display:block;font-size:21px}
 .roda{position:relative;width:min(280px,76vw);aspect-ratio:1;margin:18px auto 6px;border-radius:50%;background:#0d0f14;border:4px solid #8d8f96;box-shadow:inset 0 0 0 20px #15181f,0 12px 28px rgba(0,0,0,.4)}
@@ -509,7 +506,6 @@ ${tecla('baixo', 'baixo', 'Volume −', '−')}
 <p class="suave" id="aviso" role="status"></p>
 <div class="dois"><button type="button" data-acao="para">Parar</button><button type="button" data-acao="tocar">Sortear disco</button></div>
 <form class="busca"><input name="alvo" aria-label="Artista, disco ou música" placeholder="Artista, disco ou música" autocomplete="off"><button class="forte">Tocar</button></form>
-<div class="artistas" translate="no">${listarArtistas().map((n) => `<button type="button" data-acao="tocar" data-alvo="${esc(n)}">${esc(n)}</button>`).join('')}</div>
 <p class="suave" style="margin-top:18px">O som sai no aparelho onde o tocador está aberto.</p>
 <script>(${botoesDoControle})()</script>`, true);
 }
