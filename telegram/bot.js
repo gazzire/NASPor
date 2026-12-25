@@ -93,7 +93,7 @@ function status() {
   return linhas.join('\n');
 }
 
-const ajuda = () => 'Sou o seu mordomo.\n/links - endereços do tocador (ou peça "o link")\n/status - bateria, espaço e cópia do Drive';
+const ajuda = () => 'Sou o seu mordomo.\n/links - 🔗 link do NASPro (ou peça "o link")\n/status - bateria, espaço e cópia do Drive';
 
 const comandos = { links, status, start: ajuda, ajuda };
 // A command, or any phrase that asks for the link or the address.
@@ -102,7 +102,7 @@ bot.onText(/^\/(links|status|start|ajuda)(?:@\w+)?$|^(?!\/).*\b(?:link[es]*|linq
 });
 
 bot.setMyCommands([
-  { command: 'links', description: 'Endereços do tocador' },
+  { command: 'links', description: '🔗 Link do NASPro' },
   { command: 'status', description: 'Bateria, espaço e cópia do Drive' },
   { command: 'ajuda', description: 'O que eu sei fazer' },
 ]).catch(() => console.error('Menu nao registrado.'));

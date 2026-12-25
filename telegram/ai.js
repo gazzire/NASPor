@@ -24,7 +24,7 @@ if (!BOT_IA_TOKEN || !GROQ_API_KEY || !CHAT_ID) {
 const MODELO = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 const AJUDA = [
   'Cuido das suas músicas, filmes e fotos.',
-  '/links - abrir o tocador',
+  '/links - 🔗 link do NASPro',
   '/musicas - artistas no celular',
   '/filmes - filmes no celular',
   '/fotos - quantas fotos há',
@@ -193,7 +193,7 @@ bot.on('message', async (msg) => {
 });
 
 bot.setMyCommands([
-  { command: 'links', description: 'Abrir o tocador' },
+  { command: 'links', description: '🔗 Link do NASPro' },
   { command: 'musicas', description: 'Artistas no celular' },
   { command: 'filmes', description: 'Filmes no celular' },
   { command: 'fotos', description: 'Fotos no celular' },
