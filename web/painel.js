@@ -119,12 +119,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--foto);outline-o
 .busca input{flex:1}
 .artistas{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .artistas button{padding:10px 16px;border-radius:99px}
-.titulo{font-size:20px;margin-top:22px}
-.fileira{display:flex;gap:12px;overflow-x:auto;padding:10px 0;scroll-snap-type:x mandatory}
-.capa{flex:0 0 140px;scroll-snap-align:start}
-.capa span{display:block;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:var(--filme)}
-.capa img{width:100%;height:100%;object-fit:cover}
-.capa b{display:block;font-size:15px;line-height:1.3;margin-top:6px;overflow-wrap:anywhere}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:20px}
 .grade img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 @media(max-width:420px){.porta{padding:18px}h2{font-size:22px}}`;
@@ -207,28 +201,98 @@ const relativo = (f) => path.relative(SERVIDOR, f).split(path.sep).map(encodeURI
 const acharFilme = (rel) => listarFilmes().find((f) => relativo(f) === rel);
 const nomeFilme = (f) => path.basename(f, path.extname(f));
 
-// On Android the link opens VLC; on a computer it downloads a small playlist that VLC opens.
+// On Android the link opens VLC; on a computer the movie plays in the page itself.
 function linkFilme(req, f) {
-  if (!/Android/i.test(req.headers['user-agent'] || '')) return `/atalho/${relativo(f)}`;
+  if (!/Android/i.test(req.headers['user-agent'] || '')) return `/assistir/${relativo(f)}`;
   return `intent://${req.headers.host}/filme/${relativo(f)}#Intent;scheme=http;type=video/*;package=org.videolan.vlc;S.title=${encodeURIComponent(nomeFilme(f))};end`;
 }
 
-// Rows like a streaming service: one for each folder inside the movie folder.
+// The movie screen: a large highlight on top and rows of covers, always dark.
+const CSS_CINEMA = `*{box-sizing:border-box;margin:0;padding:0}
+body{background:#111114;color:#fff;font:16px/1.45 "Segoe UI",Roboto,system-ui,sans-serif;padding:0 0 30px 76px;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid #f0b23a;outline-offset:3px}
+nav{position:fixed;z-index:3;left:0;top:0;bottom:0;width:76px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:26px;background:#0b0b0e}
+nav a{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;color:#b9b9c4}
+nav a:hover,nav a[aria-current]{background:#23232b;color:#f0b23a}
+nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.destaque{position:relative;min-height:max(340px,calc(100vh - 21vw - 80px));display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:40px 4vw 16px}
+.cena{position:absolute;top:0;right:0;bottom:0;width:72%;background:center/cover no-repeat}
+.cena::before{content:"";position:absolute;inset:0;background:linear-gradient(to right,#111114,rgba(17,17,20,.35) 45%,transparent 75%),linear-gradient(to top,#111114,transparent 30%)}
+.destaque>:not(.cena){position:relative}
+h1{font-size:clamp(30px,4.6vw,56px);line-height:1.05;font-weight:800;max-width:12em;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.dados{margin:10px 0 12px;color:#d6d6da;font-weight:600}
+.sinopse{max-width:28em;margin-bottom:18px;font-size:18px;color:#eee}
+.botoes-filme{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.assistir{background:#fff;color:#111;font-weight:800;font-size:19px;padding:13px 34px;border-radius:6px}
+details{max-width:28em}
+summary{list-style:none;cursor:pointer;background:rgba(120,120,128,.65);font-weight:800;font-size:19px;padding:13px 26px;border-radius:6px;width:max-content}
+summary::-webkit-details-marker{display:none}
+summary:focus-visible{outline:3px solid #f0b23a;outline-offset:3px}
+details p{margin-top:10px;background:rgba(0,0,0,.75);border-radius:6px;padding:10px 14px;color:#d6d6da;overflow-wrap:anywhere}
+h2{font-size:19px;padding:12px 4vw 0}
+@media(max-width:600px){body{padding:0 0 84px}nav{top:auto;right:0;width:auto;height:64px;flex-direction:row;justify-content:space-around}.destaque{justify-content:flex-end;min-height:66vh}.cena{width:100%}.cena::before{background:linear-gradient(to top,#111114 6%,transparent 70%)}}
+.fileira{display:flex;gap:10px;overflow-x:auto;padding:14px 4vw;scroll-snap-type:x mandatory;scroll-padding:0 4vw}
+.capa{position:relative;flex:0 0 clamp(130px,13vw,230px);aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#2a2a30;scroll-snap-align:start;transition:transform .18s}
+.capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.capa b{position:absolute;left:0;right:0;bottom:0;padding:34px 10px 10px;font-size:14px;line-height:1.25;background:linear-gradient(transparent,rgba(0,0,0,.92));overflow-wrap:anywhere}
+.capa:hover,.capa:focus-visible{transform:scale(1.07)}
+.vazio{padding:110px 4vw;color:#b9b9c0}
+@media(prefers-reduced-motion:reduce){.capa{transition:none}}`;
+
+const icone = (href, nome, desenho, atual) => `<a href="${href}" title="${nome}" aria-label="${nome}"${atual ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24">${desenho}</svg></a>`;
+const MENU = `<nav>${icone('/', 'Início', '<path d="M3 11 12 3l9 8M5 10v10h14V10"/>')}${icone('/filmes', 'Filmes', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>', true)}${icone('/musicas/app/', 'Músicas', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')}${icone('/controle', 'Controle remoto', '<rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M10 14h4M10 18h4"/>')}</nav>`;
+
+const cinemaPagina = (corpo) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NASPro · Filmes</title><link rel="icon" href="/icone-192.png"><meta name="theme-color" content="#111114"><style>${CSS_CINEMA}</style></head><body>${MENU}${corpo}</body></html>`;
+
+// "Name (1985) [1080p]" becomes the title and, apart, the year and the quality.
+function fichaFilme(f) {
+  const nome = nomeFilme(f);
+  const ano = /\((19|20)\d\d\)/.exec(nome);
+  const qualidade = /\b(2160p|1080p|720p|480p|4k)\b/i.exec(nome);
+  const titulo = nome.replace(/\[[^\]]*\]|\((19|20)\d\d\)/g, '').replace(/[._]+/g, ' ').replace(/\s+/g, ' ').trim() || nome;
+  return { titulo, dados: [ano && ano[0].slice(1, -1), qualidade && qualidade[0]].filter(Boolean).join(' · ') };
+}
+
+// The computer player. VLC stays as a second choice, for a format the browser cannot play.
+const assistir = (f) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fichaFilme(f).titulo)}</title><style>*{margin:0;padding:0}body{background:#000;color:#fff;font:600 15px "Segoe UI",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}nav{display:flex;justify-content:space-between;gap:12px;padding:12px 16px}a{color:#fff}video{flex:1;min-height:0;width:100%;background:#000}p{padding:0 16px 12px;color:#ffb4a8}</style></head><body><nav><a href="/filmes">← Filmes</a><a href="/atalho/${relativo(f)}">Abrir no VLC</a></nav>
+<video src="/filme/${relativo(f)}" controls autoplay playsinline></video><p id="erro" hidden>O navegador não toca este formato. Use "Abrir no VLC".</p>
+<script>document.querySelector('video').addEventListener('error', () => { document.querySelector('#erro').hidden = false; });</script></body></html>`;
+
+// Synopsis: a .txt with the same name as the movie, if the owner put one there.
+function sinopse(f) {
+  try {
+    return fs.readFileSync(f.slice(0, -path.extname(f).length) + '.txt', 'utf8').trim().slice(0, 400);
+  } catch (e) {
+    return '';
+  }
+}
+
 function filmes(req) {
-  if (!reservado(req)) return pagina('<h1>Filmes</h1><p class="suave">Para assistir, abra o NASPro pelo endereço do Tailscale.</p>', true);
+  if (!reservado(req)) return cinemaPagina('<p class="vazio">Para assistir, abra o NASPro pelo endereço do Tailscale.</p>');
+  const lista = listarFilmes();
+  if (!lista.length) return cinemaPagina('<p class="vazio">Ainda não há filmes. Coloque-os na pasta de filmes do Drive.</p>');
+  const recentes = [...lista].sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
   const fileiras = new Map();
-  for (const f of listarFilmes().sort((a, b) => nomeFilme(a).localeCompare(nomeFilme(b), 'pt'))) {
+  for (const f of [...lista].sort((a, b) => nomeFilme(a).localeCompare(nomeFilme(b), 'pt'))) {
     const partes = path.relative(SERVIDOR, f).split(path.sep);
-    const titulo = partes.length > 2 ? partes[1] : 'Filmes';
+    // A folder made just for one movie is not a category.
+    const titulo = partes.length > 2 && partes[1] !== nomeFilme(f) ? partes[1] : 'Todos os filmes';
     if (!fileiras.has(titulo)) fileiras.set(titulo, []);
     fileiras.get(titulo).push(f);
   }
-  const capa = (f) => `<a class="capa" href="${esc(linkFilme(req, f))}"><span><img src="/capa/${relativo(f)}" alt="" loading="lazy" onerror="this.remove()"></span><b>${esc(nomeFilme(f))}</b></a>`;
-  const corpo = [...fileiras].sort(([a], [b]) => a.localeCompare(b, 'pt'))
-    .map(([titulo, lista]) => `<h2 class="titulo">${esc(titulo)}</h2><div class="fileira">${lista.map(capa).join('')}</div>`).join('');
-  return pagina(corpo
-    ? `<h1>Filmes</h1>${corpo}<p class="suave">Toque na capa para assistir no VLC.</p>`
-    : '<h1>Filmes</h1><p class="suave">Ainda não há filmes. Coloque-os na pasta de filmes do Drive.</p>', true);
+  const capa = (f) => `<a class="capa" href="${esc(linkFilme(req, f))}"><img src="/capa/${relativo(f)}" alt="" loading="lazy" onerror="this.remove()"><b>${esc(fichaFilme(f).titulo)}</b></a>`;
+  const fileira = (titulo, itens) => `<h2>${esc(titulo)}</h2><div class="fileira">${itens.map(capa).join('')}</div>`;
+  const estrela = recentes[0];
+  const { titulo, dados } = fichaFilme(estrela);
+  const texto = sinopse(estrela);
+  const info = fs.statSync(estrela);
+  return cinemaPagina(`<header class="destaque"><div class="cena" style="background-image:url('/fundo/${relativo(estrela).replace(/'/g, '%27')}')"></div>
+<h1>${esc(titulo)}</h1><p class="dados">${esc(dados)}</p>${texto ? `<p class="sinopse">${esc(texto)}</p>` : ''}
+<div class="botoes-filme"><a class="assistir" href="${esc(linkFilme(req, estrela))}">▶ Assistir</a>
+<details><summary>Mais informações</summary><p>Arquivo: ${esc(path.basename(estrela))}<br>Tamanho: ${gb(info.size / 1024)} GB<br>Chegou em ${info.mtime.toLocaleDateString('pt-BR')}</p></details></div></header>
+${fileira('Chegaram agora', recentes.slice(0, 12))}
+${lista.length > 1 ? [...fileiras].sort(([a], [b]) => a.localeCompare(b, 'pt')).map(([t, itens]) => fileira(t, itens)).join('') : ''}`);
 }
 
 const TIPOS_VIDEO = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mkv': 'video/x-matroska', '.webm': 'video/webm', '.avi': 'video/x-msvideo', '.mov': 'video/quicktime' };
@@ -255,21 +319,27 @@ function enviarVideo(req, res, f) {
   return fluxo.pipe(res);
 }
 
-// Cover: an image with the same name as the movie, or a scene taken from it (one at a time).
+// Pictures of a movie: an image next to it (same name, "-fundo" for the background),
+// or a scene taken from it, one at a time.
 const CAPAS = path.join(__dirname, 'capas');
+const QUADROS = {
+  capa: { junto: '', filtro: 'scale=360:540:force_original_aspect_ratio=increase,crop=360:540' },
+  fundo: { junto: '-fundo', filtro: 'scale=1280:-2' },
+};
 let fila = Promise.resolve();
 
-async function capaDe(f) {
+async function quadroDe(f, tipo) {
+  const { junto, filtro } = QUADROS[tipo];
   const semExt = f.slice(0, -path.extname(f).length);
-  const junto = ['.jpg', '.jpeg', '.png', '.webp'].map((e) => semExt + e).find((c) => fs.existsSync(c));
-  if (junto) return junto;
-  const pronta = path.join(CAPAS, `${crypto.createHash('md5').update(`${f}:${fs.statSync(f).size}`).digest('hex')}.jpg`);
+  const imagem = ['.jpg', '.jpeg', '.png', '.webp'].map((e) => semExt + junto + e).find((c) => fs.existsSync(c));
+  if (imagem) return imagem;
+  const pronta = path.join(CAPAS, `${crypto.createHash('md5').update(`${f}:${fs.statSync(f).size}:${filtro}`).digest('hex')}.jpg`);
   fila = fila.then(async () => {
     if (fs.existsSync(pronta)) return;
     fs.mkdirSync(CAPAS, { recursive: true });
     const tmp = `${pronta}.tmp.jpg`;
-    for (const segundo of ['300', '3']) {
-      await run('ffmpeg', ['-v', 'error', '-y', '-ss', segundo, '-i', f, '-frames:v', '1', '-vf', 'scale=360:540:force_original_aspect_ratio=increase,crop=360:540', tmp]);
+    for (const segundo of ['900', '300', '3']) {
+      await run('ffmpeg', ['-v', 'error', '-y', '-ss', segundo, '-i', f, '-frames:v', '1', '-vf', filtro, tmp]);
       if (fs.existsSync(tmp)) return fs.renameSync(tmp, pronta);
     }
   }).catch((e) => console.error('[capa]', e.message));
@@ -279,16 +349,20 @@ async function capaDe(f) {
 
 // Movies and covers, only through Tailscale. Returns true when the request was theirs.
 async function cinema(req, res, url) {
-  const m = url.match(/^\/(filme|capa|atalho)\/(.+)$/);
+  const m = url.match(/^\/(filme|capa|fundo|atalho|assistir)\/(.+)$/);
   if (!m) return false;
   const f = reservado(req) && acharFilme(m[2]);
   if (!f) { res.writeHead(404); res.end(); return true; }
   if (m[1] === 'filme') enviarVideo(req, res, f);
+  else if (m[1] === 'assistir') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(assistir(f));
+  }
   else if (m[1] === 'atalho') {
     res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(nomeFilme(f))}.m3u` });
     res.end(`#EXTM3U\n#EXTINF:-1,${nomeFilme(f)}\nhttp://${req.headers.host}/filme/${m[2]}\n`);
   } else {
-    const capa = await capaDe(f);
+    const capa = await quadroDe(f, m[1]);
     if (!capa) { res.writeHead(404); res.end(); return true; }
     res.writeHead(200, { 'Content-Type': TIPOS[path.extname(capa).toLowerCase()], 'Cache-Control': 'max-age=86400' });
     fs.createReadStream(capa).on('error', () => res.destroy()).pipe(res);
