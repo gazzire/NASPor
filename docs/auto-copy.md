@@ -9,3 +9,9 @@
 Install: copy `copiador.sh` and `tocador.sh` to `~/naspro/`, then `pm2 start` both with `--interpreter bash` and run `pm2 save`.
 
 The **Atualizar do Drive** button on the home screen copies at once.
+
+## Movie covers
+
+After each copy, `web/capas.js` fetches cover, background and synopsis for new movies from [TMDB](https://www.themoviedb.org). Add your own `TMDB_KEY=...` to `~/config.env`; without it nothing happens. A picture next to the movie in Drive wins.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
