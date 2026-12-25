@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { agrupar } = require('./series.js');
 const { execFileSync } = require('child_process');
+const zlib = require('zlib');
 
 const HOME = process.env.HOME;
 const SERVIDOR = path.join(HOME, 'SERVIDOR');
@@ -69,19 +70,24 @@ function minutos(arquivo) {
 }
 
 // Many movies share a name: among the first results, take the one whose length is closest to the file.
-async function buscar(arquivo, k) {
-  const nome = path.basename(arquivo, path.extname(arquivo));
-  const { titulo, ano } = procura(nome);
+async function achar(arquivo, k) {
+  const { titulo, ano } = procura(path.basename(arquivo, path.extname(arquivo)));
   const { results } = await tmdb('search/movie', { query: titulo, year: ano }, k);
   const real = minutos(arquivo);
-  let achado;
-  let d;
+  const erro = (m) => (m.runtime ? Math.abs(m.runtime - real) : 999);
+  let melhor;
   for (const x of results.filter((r) => r.poster_path).slice(0, real ? 8 : 1)) {
-    const det = await tmdb(`movie/${x.id}`, { append_to_response: 'release_dates' }, k);
-    const erro = (m) => (m.runtime ? Math.abs(m.runtime - real) : 999);
-    if (!d || erro(det) < erro(d)) [achado, d] = [x, det];
+    const d = await tmdb(`movie/${x.id}`, { append_to_response: 'release_dates' }, k);
+    if (!melhor || erro(d) < erro(melhor.d)) melhor = { achado: x, d };
   }
-  if (!achado) return false;
+  return melhor;
+}
+
+async function buscar(arquivo, k) {
+  const nome = path.basename(arquivo, path.extname(arquivo));
+  const melhor = await achar(arquivo, k);
+  if (!melhor) return false;
+  const { achado, d } = melhor;
   fs.mkdirSync(INFO, { recursive: true });
   const base = path.join(INFO, nome);
   if (!fs.existsSync(`${base}.json`)) {
@@ -113,6 +119,39 @@ async function buscarSerie(nome, k) {
   return true;
 }
 
+// IMDb ratings come from the official file for personal, non-commercial use:
+// https://developer.imdb.com/non-commercial-datasets/
+// It is downloaded only when a new title arrives, and every rating is refreshed then.
+const ficha = (nome) => {
+  try { return JSON.parse(fs.readFileSync(path.join(INFO, `${nome}.json`), 'utf8')); } catch (e) { return {}; }
+};
+
+async function idSerie(nome, k) {
+  const { titulo, ano } = procura(nome);
+  const { results } = await tmdb('search/tv', { query: titulo, first_air_date_year: ano }, k);
+  return results[0] ? (await tmdb(`tv/${results[0].id}/external_ids`, {}, k)).imdb_id : '';
+}
+
+async function notas(acervo, k) {
+  const titulos = [
+    ...acervo.filmes.map((f) => [path.basename(f, path.extname(f)), async () => (await achar(f, k))?.d.imdb_id]),
+    ...acervo.series.map((s) => [s.nome, () => idSerie(s.nome, k)]),
+  ];
+  if (titulos.every(([nome]) => 'imdb' in ficha(nome))) return;
+  const r = await fetch('https://datasets.imdbws.com/title.ratings.tsv.gz', { signal: AbortSignal.timeout(120000) });
+  if (!r.ok) throw new Error(`IMDb ${r.status}`);
+  const tabela = zlib.gunzipSync(Buffer.from(await r.arrayBuffer())).toString();
+  fs.mkdirSync(INFO, { recursive: true });
+  for (const [nome, procurarId] of titulos) {
+    const dados = ficha(nome);
+    if (!('imdb' in dados)) dados.imdb = (await procurarId()) || '';
+    const i = dados.imdb ? tabela.indexOf(`\n${dados.imdb}\t`) : -1;
+    if (i >= 0) dados.nota = tabela.slice(i + 1, tabela.indexOf('\n', i + 1)).split('\t')[1].replace('.', ',');
+    fs.writeFileSync(path.join(INFO, `${nome}.json`), JSON.stringify(dados, null, 1));
+  }
+  console.log('notas do IMDb atualizadas');
+}
+
 const temImagem = (...bases) => bases.some((b) => IMAGEM.some((e) => fs.existsSync(b + e)));
 
 async function main() {
@@ -132,6 +171,11 @@ async function main() {
     }
   }
   if (faltam.length) console.log(`capas: ${faltam.length} título(s) verificado(s)`);
+  try {
+    await notas(acervo, k);
+  } catch (e) {
+    console.log(`nota: ${e.message}`);
+  }
 }
 
 main();

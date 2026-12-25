@@ -15,3 +15,7 @@ O botão **Atualizar do Drive**, na tela inicial, copia na hora.
 Depois de cada cópia, `web/capas.js` busca capa, fundo e sinopse dos filmes novos no [TMDB](https://www.themoviedb.org). Coloque a sua `TMDB_KEY=...` em `~/config.env`; sem ela nada acontece. Uma imagem junto do filme no Drive tem preferência.
 
 Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
+
+## Nota do IMDb
+
+Quando chega um título novo, o [arquivo oficial de notas do IMDb](https://developer.imdb.com/non-commercial-datasets/) (uso pessoal, não comercial) é baixado e todas as notas são atualizadas. Information courtesy of IMDb (https://www.imdb.com). Used with permission.

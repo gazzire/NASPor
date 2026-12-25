@@ -15,3 +15,7 @@ The **Atualizar do Drive** button on the home screen copies at once.
 After each copy, `web/capas.js` fetches cover, background and synopsis for new movies from [TMDB](https://www.themoviedb.org). Add your own `TMDB_KEY=...` to `~/config.env`; without it nothing happens. A picture next to the movie in Drive wins.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## IMDb rating
+
+When a new title arrives, the official [IMDb ratings file](https://developer.imdb.com/non-commercial-datasets/) (personal, non-commercial use) is downloaded and every rating is refreshed. Information courtesy of IMDb (https://www.imdb.com). Used with permission.
