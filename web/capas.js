@@ -4,6 +4,7 @@
 // This product uses the TMDB API but is not endorsed or certified by TMDB.
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const HOME = process.env.HOME;
 const SERVIDOR = path.join(HOME, 'SERVIDOR');
@@ -56,13 +57,30 @@ async function baixar(caminho, destino) {
   fs.renameSync(`${destino}.tmp`, destino);
 }
 
+// Length of the file in minutes, or null when it cannot be read.
+function minutos(arquivo) {
+  try {
+    const saida = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', arquivo], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'ignore'] });
+    return Math.round(parseFloat(saida) / 60) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Many movies share a name: among the first results, take the one whose length is closest to the file.
 async function buscar(arquivo, k) {
   const nome = path.basename(arquivo, path.extname(arquivo));
   const { titulo, ano } = procura(nome);
   const { results } = await tmdb('search/movie', { query: titulo, year: ano }, k);
-  const achado = results.find((x) => x.poster_path);
+  const real = minutos(arquivo);
+  let achado;
+  let d;
+  for (const x of results.filter((r) => r.poster_path).slice(0, real ? 8 : 1)) {
+    const det = await tmdb(`movie/${x.id}`, { append_to_response: 'release_dates' }, k);
+    const erro = (m) => (m.runtime ? Math.abs(m.runtime - real) : 999);
+    if (!d || erro(det) < erro(d)) [achado, d] = [x, det];
+  }
   if (!achado) return false;
-  const d = await tmdb(`movie/${achado.id}`, { append_to_response: 'release_dates' }, k);
   fs.mkdirSync(INFO, { recursive: true });
   const base = path.join(INFO, nome);
   if (!fs.existsSync(`${base}.json`)) {
