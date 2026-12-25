@@ -287,7 +287,7 @@ nav a{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;
 nav a:hover,nav a[aria-current]{background:#23232b;color:#f0b23a}
 nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .destaque{position:relative;min-height:max(340px,calc(100vh - 21vw - 80px));display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:40px 4vw 16px}
-.cena{position:absolute;top:0;right:0;bottom:0;width:72%;background:center/cover no-repeat}
+.cena{position:absolute;top:0;right:0;bottom:0;width:72%;background:var(--fundo) center/cover no-repeat}
 .cena::before{content:"";position:absolute;inset:0;background:linear-gradient(to right,#111114,rgba(17,17,20,.35) 45%,transparent 75%),linear-gradient(to top,#111114,transparent 30%)}
 .destaque>:not(.cena){position:relative}
 h1{font-size:clamp(30px,4.6vw,56px);line-height:1.05;font-weight:800;max-width:12em;text-shadow:0 2px 12px rgba(0,0,0,.7)}
@@ -316,7 +316,8 @@ h2{font-size:19px;padding:12px 4vw 0}
 .episodio span{flex:1;overflow-wrap:anywhere;color:#d6d6da}
 .episodio i{font-style:normal;color:#9a9aa4}
 .episodio u{position:absolute;left:0;bottom:0;height:3px;background:#f0b23a}
-.episodio.atual{outline:2px solid #f0b23a}`;
+.episodio.atual{outline:2px solid #f0b23a}
+@media(max-width:600px){.destaque{min-height:0;justify-content:flex-start;padding-top:0}.cena{position:relative;top:auto;right:auto;bottom:auto;align-self:stretch;width:auto;height:50vh;margin:0 -4vw 6px;background:var(--capa) top center/contain no-repeat}.cena::before{background:linear-gradient(to top,#111114,transparent 18%)}.sinopse{order:1;margin:14px 0 0}}`;
 
 const icone = (href, nome, desenho, atual) => `<a href="${href}" title="${nome}" aria-label="${nome}"${atual ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24">${desenho}</svg></a>`;
 const MENU = `<nav>${icone('/', 'Início', '<path d="M3 11 12 3l9 8M5 10v10h14V10"/>')}${icone('/filmes', 'Filmes', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>', true)}${icone('/musicas/app/', 'Músicas', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')}${icone('/controle', 'Controle remoto', '<rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M10 14h4M10 18h4"/>')}</nav>`;
@@ -355,6 +356,12 @@ v.addEventListener('ended', () => { guardar(); ${proximo ? `location.replace('/a
 v.addEventListener('error', () => { document.querySelector('#erro').hidden = false; });</script></body></html>`;
 }
 
+// Wide picture for large screens, the whole poster for a phone held upright.
+const cena = (f) => {
+  const rel = relativo(f).replace(/'/g, '%27');
+  return `<div class="cena" style="--fundo:url('/fundo/${rel}');--capa:url('/capa/${rel}')"></div>`;
+};
+
 // One page before playing: cover picture, synopsis and, for a series, the episodes.
 function ficha(req, f, serie) {
   const todas = posicoes();
@@ -369,7 +376,7 @@ function ficha(req, f, serie) {
     const q = todas[relativo(e.f)];
     return `<a class="episodio${e.f === alvo.f ? ' atual' : ''}" href="/assistir/${relativo(e.f)}"><b>${rotulo(e)}</b><span>${esc(nomeFilme(e.f))}</span><i>${visto(q) ? '✓ visto' : começado(q) ? relogio(q.t) : ''}</i>${q && q.d ? `<u style="width:${Math.min(100, Math.round((q.t / q.d) * 100))}%"></u>` : ''}</a>`;
   };
-  return cinemaPagina(`<header class="destaque ficha"><div class="cena" style="background-image:url('/fundo/${relativo(alvo.f).replace(/'/g, '%27')}')"></div>
+  return cinemaPagina(`<header class="destaque ficha">${cena(alvo.f)}
 <h1>${esc(titulo)}</h1><p class="dados">${esc(linha)}</p>${mais.sinopse ? `<p class="sinopse">${esc(mais.sinopse)}</p>` : ''}
 <div class="botoes-filme"><a class="assistir" href="/assistir/${relativo(alvo.f)}">${botao}</a>
 ${começado(p) ? `<a class="outro" href="/assistir/${relativo(alvo.f)}?inicio=0">Do começo</a>` : ''}
@@ -431,7 +438,7 @@ function filmes(req) {
   const { titulo, dados } = estrela.serie ? { titulo: estrela.titulo, dados: `${estrela.arquivos.length} episódios` } : fichaFilme(estrela.f);
   const mais = extras(estrela.f);
   const linha = [dados, mais.classificacao, estrela.serie ? '' : mais.duracao, mais.genero, mais.nota && `★ ${mais.nota} IMDb`].filter(Boolean).join(' · ');
-  return cinemaPagina(`<header class="destaque"><div class="cena" style="background-image:url('/fundo/${relativo(estrela.f).replace(/'/g, '%27')}')"></div>
+  return cinemaPagina(`<header class="destaque">${cena(estrela.f)}
 <h1>${esc(titulo)}</h1><p class="dados">${esc(linha)}</p>${mais.sinopse ? `<p class="sinopse">${esc(mais.sinopse)}</p>` : ''}
 <div class="botoes-filme"><a class="assistir" href="${esc(estrela.serie ? estrela.href : linkFilme(req, estrela.f))}">▶ Assistir</a>
 <a class="outro" href="${esc(estrela.href)}">Mais informações</a></div></header>
