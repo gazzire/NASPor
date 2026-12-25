@@ -5,7 +5,8 @@ const path = require('path');
 
 const FORTE = /s(\d{1,2})[ ._-]*e(\d{1,3})|\b(\d{1,2})x(\d{2,3})\b|\b(?:epis[oó]dio|episode|ep|cap[ií]tulo)[ ._-]*(\d{1,3})\b/i;
 const NUMERADO = /^(\d{1,3})(?:\s*[-._]|$)/;
-const TEMPORADA = /^(?:temporada|season|temp)[ ._-]*(\d{1,2})$|^(\d{1,2})[ªa]?\s*temporada$/i;
+// The season may be anywhere in the folder name: "Show 2 Temporada - 720p", "Season 03".
+const TEMPORADA = /\b(?:temporada|season|temp)[ ._-]*(\d{1,2})\b|(?<!\d)(\d{1,2})[ªaº]?[ ._-]*temporada\b/i;
 const GRUPO = /^(s[eé]ries?|seriados?)$/i;
 
 const nomeDe = (f) => path.basename(f, path.extname(f));

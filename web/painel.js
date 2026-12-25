@@ -302,7 +302,7 @@ summary:focus-visible{outline:3px solid #f0b23a;outline-offset:3px}
 details p{margin-top:10px;background:rgba(0,0,0,.75);border-radius:6px;padding:10px 14px;color:#d6d6da;overflow-wrap:anywhere}
 h2{font-size:19px;padding:12px 4vw 0}
 @media(max-width:600px){body{padding:0 0 84px}nav{top:auto;right:0;width:auto;height:64px;flex-direction:row;justify-content:space-around}.destaque{justify-content:flex-end;min-height:66vh}.cena{width:100%}.cena::before{background:linear-gradient(to top,#111114 6%,transparent 70%)}}
-.fileira{display:flex;gap:10px;overflow-x:auto;padding:14px 4vw;scroll-snap-type:x mandatory;scroll-padding:0 4vw}
+.fileira{display:flex;gap:10px;overflow-x:auto;padding:14px 4vw;scroll-snap-type:x mandatory;scroll-padding:0 4vw;scrollbar-width:thin;scrollbar-color:#3a3a44 transparent}
 .capa{position:relative;flex:0 0 clamp(130px,13vw,230px);aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#2a2a30;scroll-snap-align:start;transition:transform .18s}
 .capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .capa b{position:absolute;left:0;right:0;bottom:0;padding:34px 10px 10px;font-size:14px;line-height:1.25;background:linear-gradient(transparent,rgba(0,0,0,.92));overflow-wrap:anywhere}
@@ -311,6 +311,9 @@ h2{font-size:19px;padding:12px 4vw 0}
 @media(prefers-reduced-motion:reduce){.capa{transition:none}}
 .outro{background:rgba(120,120,128,.65);font-weight:800;font-size:17px;padding:14px 22px;border-radius:6px}
 .ficha{min-height:max(420px,80vh)}
+.temporadas{display:flex;flex-wrap:wrap;gap:8px;padding:10px 4vw}
+.temporadas a{padding:10px 18px;border-radius:99px;background:#1c1c22;font-weight:800}
+.temporadas a[aria-current]{background:#f0b23a;color:#111}
 .episodios{display:flex;flex-direction:column;gap:8px;padding:10px 4vw 30px;max-width:60em}
 .episodio{position:relative;display:flex;gap:14px;align-items:center;background:#1c1c22;border-radius:8px;padding:14px 16px;overflow:hidden}
 .episodio span{flex:1;overflow-wrap:anywhere;color:#d6d6da}
@@ -366,7 +369,11 @@ const cena = (f) => {
 function ficha(req, f, serie) {
   const todas = posicoes();
   const alvo = serie ? proximoDe(serie, todas) : { f };
-  const { titulo, dados } = serie ? { titulo: serie.nome, dados: `${serie.episodios.length} episódios` } : fichaFilme(f);
+  const temporadas = serie ? [...new Set(serie.episodios.map((e) => e.temporada))] : [];
+  const pedida = Number(new URL(req.url, 'http://x').searchParams.get('t'));
+  const aberta = temporadas.includes(pedida) ? pedida : alvo.temporada;
+  const quantas = temporadas.length > 1 ? `${temporadas.length} temporadas · ` : '';
+  const { titulo, dados } = serie ? { titulo: serie.nome, dados: `${quantas}${serie.episodios.length} episódios` } : fichaFilme(f);
   const mais = extras(alvo.f);
   const linha = [mais.nota && `★ ${mais.nota} IMDb`, dados, mais.classificacao, serie ? '' : mais.duracao, mais.genero].filter(Boolean).join(' · ');
   const p = todas[relativo(alvo.f)];
@@ -374,14 +381,15 @@ function ficha(req, f, serie) {
   const botao = começado(p) ? `▶ Continuar${nome} (${relogio(p.t)})` : `▶ Assistir${nome}`;
   const item = (e) => {
     const q = todas[relativo(e.f)];
-    return `<a class="episodio${e.f === alvo.f ? ' atual' : ''}" href="/assistir/${relativo(e.f)}"><b>${rotulo(e)}</b><span>${esc(nomeFilme(e.f))}</span><i>${visto(q) ? '✓ visto' : começado(q) ? relogio(q.t) : ''}</i>${q && q.d ? `<u style="width:${Math.min(100, Math.round((q.t / q.d) * 100))}%"></u>` : ''}</a>`;
+    return `<a class="episodio${e.f === alvo.f ? ' atual' : ''}" href="/assistir/${relativo(e.f)}"><b>Episódio ${e.episodio || '?'}</b><span>${esc(nomeFilme(e.f).replace(/^\d{1,3}\s*[-._]\s*/, ''))}</span><i>${visto(q) ? '✓ visto' : começado(q) ? relogio(q.t) : ''}</i>${q && q.d ? `<u style="width:${Math.min(100, Math.round((q.t / q.d) * 100))}%"></u>` : ''}</a>`;
   };
   return cinemaPagina(`<header class="destaque ficha">${cena(alvo.f)}
 <h1>${esc(titulo)}</h1><p class="dados">${esc(linha)}</p>${mais.sinopse ? `<p class="sinopse">${esc(mais.sinopse)}</p>` : ''}
 <div class="botoes-filme"><a class="assistir" href="/assistir/${relativo(alvo.f)}">${botao}</a>
 ${começado(p) ? `<a class="outro" href="/assistir/${relativo(alvo.f)}?inicio=0">Do começo</a>` : ''}
 <a class="outro" href="${esc(linkVlc(req, alvo.f))}" target="_blank">Abrir no VLC</a><a class="outro" href="/filmes">← Filmes</a></div></header>
-${serie ? `<div class="episodios">${serie.episodios.map(item).join('')}</div>` : ''}`);
+${temporadas.length > 1 ? `<div class="temporadas" id="temporadas">${temporadas.map((n) => `<a href="?t=${n}#temporadas"${n === aberta ? ' aria-current="true"' : ''}>Temporada ${n}</a>`).join('')}</div>` : ''}
+${serie ? `<div class="episodios">${serie.episodios.filter((e) => e.temporada === aberta).map(item).join('')}</div>` : ''}`);
 }
 
 // Cover and data chosen by the owner: next to the movie (Drive) or in ~/naspro/info, which the Drive copy never touches.
@@ -434,7 +442,8 @@ function filmes(req) {
   const fileira = (nome, itens) => itens.length ? `<h2>${esc(nome)}</h2><div class="fileira">${itens.map(capa).join('')}</div>` : '';
   const ultima = (t) => Math.max(0, ...t.arquivos.map((f) => todas[relativo(f)]?.quando || 0));
   const continuar = titulos.filter((t) => ultima(t) && (t.serie || começado(todas[relativo(t.f)]))).sort((a, b) => ultima(b) - ultima(a));
-  const estrela = recentes[0];
+  // A title that has just arrived has no artwork yet: it waits before taking the big picture.
+  const estrela = recentes.find((t) => imagemDe(t.f, '-fundo')) || recentes[0];
   const { titulo, dados } = estrela.serie ? { titulo: estrela.titulo, dados: `${estrela.arquivos.length} episódios` } : fichaFilme(estrela.f);
   const mais = extras(estrela.f);
   const linha = [dados, mais.classificacao, estrela.serie ? '' : mais.duracao, mais.genero, mais.nota && `★ ${mais.nota} IMDb`].filter(Boolean).join(' · ');

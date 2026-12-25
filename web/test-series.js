@@ -20,3 +20,12 @@ const de = (n) => r.series.find((x) => x.nome === n).episodios.map((e) => `${e.t
 assert.deepStrictEqual(de('Friends'), ['1x1', '1x2']);
 assert.deepStrictEqual(de('Dark'), ['1x2', '2x1']);
 console.log('OK');
+// Downloaded season folders carry more than the season in their names.
+const bb = agrupar([
+  f('BB', 'BB 2 Temporada - Site', '1 - b.mp4'),
+  f('BB', 'BB 1 Temporada - Site', '1 - a.mp4'),
+  f('BB', 'BB 5 Temporada [ Parte 1 ] - Site', '8 - c.mp4'),
+  f('BB', 'BB 5 Temporada Parte 2 - Site', '9 - d.mp4'),
+], s).series[0].episodios.map((e) => `${e.temporada}x${e.episodio}`);
+assert.deepStrictEqual(bb, ['1x1', '2x1', '5x8', '5x9']);
+console.log('pastas de temporada OK');
