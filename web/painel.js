@@ -514,34 +514,55 @@ ${tecla('baixo', 'baixo', 'Volume −', '−')}
 <script>(${botoesDoControle})()</script>`, true);
 }
 
+const CSS_CONECTORES = `<style>
+.rotulo{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--suave);margin:26px 0 8px}
+.cartao{background:var(--papel);border-radius:22px;padding:18px;margin-top:10px;border-left:6px solid var(--musica)}
+.cartao.casa{border-left-color:var(--foto)}
+.cartao h2{font-size:20px}
+.cartao .url{display:block;margin:6px 0;font-size:clamp(17px,5vw,22px);font-weight:800;word-break:break-all}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.acoes a,.acoes button{display:block;padding:13px;border-radius:99px;border:2px solid var(--linha);background:none;font-weight:800;font-size:16px;text-align:center;cursor:pointer}
+.acoes a{background:var(--tinta);border-color:var(--tinta);color:var(--parede)}
+.lista{background:var(--papel);border-radius:22px;padding:4px 18px;list-style:none}
+.lista li{display:flex;align-items:center;gap:14px;padding:14px 0}
+.lista li+li{border-top:1px solid var(--linha)}
+.lista i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--certo);box-shadow:0 0 0 5px color-mix(in srgb,var(--certo) 22%,transparent)}
+.lista .fora i{background:var(--alerta);box-shadow:0 0 0 5px color-mix(in srgb,var(--alerta) 22%,transparent)}
+.lista b{display:block;line-height:1.3}
+.lista span{display:block;font-size:15px;color:var(--suave)}
+</style>`;
+
 async function conectores(req) {
   const e = await estado();
   const copia = ultimaCopia();
-  const linha = (nome, ok, texto) => `<p class="faixa"><b>${nome}</b>: ${ok ? texto : 'desligado'}</p>`;
+  const linha = (nome, ok, texto) => `<li${ok ? '' : ' class="fora"'}><i></i><div><b>${nome}</b><span>${ok ? texto : 'Desligado'}</span></div></li>`;
   // Read on every visit, so a new address shows up by itself.
   const ips = [...(await run('ifconfig', [])).matchAll(/inet (?:addr:)?(\d+\.\d+\.\d+\.\d+)/g)].map((m) => m[1]);
   const casa = ips.find((ip) => /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
   const tailscale = ips.find((ip) => /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip));
-  const link = (nome, ip, onde) => {
+  const link = (nome, classe, ip, onde) => {
     if (!ip) return '';
     const url = `http://${ip}:${req.socket.localPort}`;
-    return `<div class="faixa"><b>${nome}</b><p><a href="${url}">${url}</a></p><p class="suave">${onde}</p><button type="button" data-link="${url}">Copiar</button></div>`;
+    return `<div class="cartao${classe}"><h2>${nome}</h2><a class="url" href="${url}" translate="no">${url}</a><p class="suave">${onde}</p><div class="acoes"><a href="${url}">Abrir</a><button type="button" data-link="${url}">Copiar</button></div></div>`;
   };
-  return pagina(`<h1>Conectores</h1>
-${linha('Google Drive', e.programas.copiador && copia, `copiando, última vez ${esc(copia)}`)}
-${linha('NASPro SYS (Telegram)', e.programas['bot-servidor'], 'ligado')}
-${linha('NASPro IA (Telegram)', e.programas['telegram-ia-bridge'], 'ligado')}
-${linha('Tailscale', tailscale || reservado(req), 'ligado')}
-<h2 style="margin-top:24px">Links de uso</h2>
-${link('Fixo', tailscale, 'Em qualquer lugar, com o Tailscale ligado. Abre tudo.')}
-${link('Casa', casa, 'Só no Wi-Fi de casa. Abre música, filmes e controle remoto.')}
+  return pagina(`${CSS_CONECTORES}<h1>Conectores</h1>
+<p class="rotulo">Links de uso</p>
+${link('Fixo', '', tailscale, 'Em qualquer lugar, com o Tailscale ligado. Abre tudo.')}
+${link('Casa', ' casa', casa, 'Só no Wi-Fi de casa. Abre música, filmes e controle remoto.')}
+<p class="rotulo">Ligações</p>
+<ul class="lista">
+${linha('Google Drive', e.programas.copiador && copia, `Copiando, última vez ${esc(copia)}`)}
+${linha('NASPro SYS (Telegram)', e.programas['bot-servidor'], 'Ligado')}
+${linha('NASPro IA (Telegram)', e.programas['telegram-ia-bridge'], 'Ligado')}
+${linha('Tailscale', tailscale || reservado(req), 'Ligado')}
+</ul>
 <script>
 // The clipboard API needs https, so copy the old way.
 for (const b of document.querySelectorAll('[data-link]')) b.onclick = () => {
   const t = document.body.appendChild(document.createElement('textarea'));
   t.value = b.dataset.link;
   t.select();
-  b.textContent = document.execCommand('copy') ? 'Copiado' : 'Segure o link para copiar';
+  b.textContent = document.execCommand('copy') ? 'Copiado' : 'Segure o link';
   t.remove();
 };
 </script>`, true);
