@@ -496,7 +496,7 @@ function telaControle(req) {
   if (!emCasa(req)) return pagina('<h1>Controle remoto</h1><p class="suave">Para usar o controle, use o Wi-Fi de casa ou o Tailscale.</p>', true);
   const svg = (d, classe = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${classe}><path d="${d}"/></svg>`;
   const tecla = (acao, classe, nome, dentro) => `<button type="button" class="${classe}" data-acao="${acao}" aria-label="${nome}">${dentro}</button>`;
-  return pagina(`${CSS_CONTROLE}<h1>Controle remoto</h1>
+  return pagina(`${CSS_CONTROLE}
 <img class="disco" id="capa" src="/icone-512.png" alt="Capa do disco">
 <p class="faixa-atual" translate="no"><b id="musica">Procurando o tocador…</b><span class="suave" id="artista"></span></p>
 <div class="roda">
