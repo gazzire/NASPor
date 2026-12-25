@@ -2,7 +2,7 @@
 
 Um endereço só para a casa: `http://IP-DO-CELULAR:8080` (use o IP do Tailscale para ter o mesmo endereço em qualquer lugar).
 
-- Estado real do celular, última cópia do Drive e conectores.
+- Um aviso só aparece quando há algo errado; as leituras ficam no dashboard.
 - As músicas abrem por dentro dela, em `/musicas`, com a senha do tocador.
 - Os filmes aparecem em capas, uma fileira para cada pasta; um toque abre o VLC (no computador baixa um `.m3u` para o VLC). Só pelo Tailscale. A capa é uma imagem com o nome do filme, ou uma cena tirada com `ffmpeg`.
 - As fotos só aparecem pelo Tailscale, não para outras pessoas num Wi-Fi compartilhado.
