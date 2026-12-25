@@ -81,8 +81,34 @@
     return audio() && audio().currentSrc && titulo !== 'Navidrome' ? titulo : '';
   };
 
+  // Cover, song and artist for the remote-control screen. The cover goes as a small picture,
+  // because its address in the player carries the login.
+  async function estado(tenho) {
+    const a = audio();
+    if (!a || !a.currentSrc) return null;
+    const m = navigator.mediaSession && navigator.mediaSession.metadata;
+    const musica = (m && m.title) || tocando();
+    const artista = (m && m.artist) || '';
+    const chave = `${musica}|${artista}`;
+    const dados = { musica, artista, chave, pausado: a.paused, volume: Math.round(a.volume * 100) };
+    const arte = m && m.artwork && m.artwork.length ? m.artwork[m.artwork.length - 1].src : '';
+    if (arte && chave !== tenho) {
+      try {
+        const img = new Image();
+        img.src = arte;
+        await img.decode();
+        const tela = document.createElement('canvas');
+        tela.width = tela.height = 320;
+        tela.getContext('2d').drawImage(img, 0, 0, 320, 320);
+        dados.capa = tela.toDataURL('image/jpeg', 0.8);
+      } catch (e) { /* no cover: the screen keeps the record icon */ }
+    }
+    return dados;
+  }
+
   async function obedecer({ acao, alvo }) {
     const a = audio();
+    if (acao === 'estado') return estado(alvo);
     if (acao === 'tocar') {
       if (!localStorage.getItem('token')) return 'Entre no tocador com a sua senha e peça de novo.';
       const texto = await tocar(alvo);
@@ -112,13 +138,15 @@
   const eventos = new EventSource(`/controle/eventos?id=${id}`);
   eventos.onmessage = async (ev) => {
     const pedido = JSON.parse(ev.data);
-    let texto;
+    let resposta;
     try {
-      texto = await obedecer(pedido);
+      resposta = await obedecer(pedido);
     } catch (e) {
-      texto = `Não deu: ${e.message}.`;
+      // The browser only starts sound after a touch on its own screen.
+      resposta = e.name === 'NotAllowedError' ? 'Toque uma vez na tela do tocador e peça de novo.' : `Não deu: ${e.message}.`;
     }
-    enviar('/controle/resultado', { n: pedido.n, texto });
+    const dados = typeof resposta === 'string' ? { texto: resposta } : { texto: '', estado: resposta };
+    enviar('/controle/resultado', { n: pedido.n, ...dados });
   };
 
   // Way back to the NASPro screen (movies, photos, add files) from inside the player.
