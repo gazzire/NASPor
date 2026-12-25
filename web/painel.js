@@ -84,7 +84,9 @@ h2{font-size:26px;line-height:1.2;font-weight:800}
 a{color:inherit;text-decoration:none}
 a:focus-visible{outline:3px solid var(--foto);outline-offset:3px}
 .suave{color:var(--suave)}
-.topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.topo{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:22px}
+.topo span.marca~span{display:flex;gap:6px}
+.pilula{white-space:nowrap}
 .marca{font-weight:800;font-size:20px}
 .pilula{border:2px solid var(--linha);border-radius:99px;padding:8px 18px;font-weight:700;font-size:16px}
 .estado{display:flex;gap:10px;align-items:center;margin-top:10px;color:var(--suave)}
@@ -106,6 +108,16 @@ a:focus-visible{outline:3px solid var(--foto);outline-offset:3px}
 .item{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--linha)}
 .item b{text-align:right}
 .faixa h2{margin-bottom:8px;font-size:20px}
+.botoes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+button,input{font:inherit;color:inherit;border:0;border-radius:16px;background:var(--papel);padding:16px 12px;min-width:0}
+button{font-weight:800;cursor:pointer}
+button:active{filter:brightness(.9)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--foto);outline-offset:2px}
+.forte{background:var(--musica);color:#fff}
+.busca{display:flex;gap:10px;margin-top:14px}
+.busca input{flex:1}
+.artistas{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.artistas button{padding:10px 16px;border-radius:99px}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:20px}
 .grade img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 @media(max-width:420px){.porta{padding:18px}h2{font-size:22px}}`;
@@ -114,7 +126,7 @@ const disco = '<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy
 const pelicula = `<svg viewBox="0 0 200 40" aria-hidden="true"><g fill="#fff" fill-opacity=".28">${[8, 40, 72, 104, 136, 168].map((x) => `<rect x="${x}" y="0" width="22" height="9" rx="2"/><rect x="${x}" y="31" width="22" height="9" rx="2"/>`).join('')}</g></svg>`;
 const paisagem = '<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><circle cx="150" cy="32" r="15" fill="#fff" fill-opacity=".8"/><path d="M0 100V70L55 35l40 38 35-22 70 49Z" fill="#8a5a00" fill-opacity=".35"/></svg>';
 
-const pagina = (corpo, voltar, segundos = voltar ? 0 : 60) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NASPro</title>${segundos ? `<meta http-equiv="refresh" content="${segundos}">` : ''}<style>${CSS}</style></head><body><main><div class="topo">${voltar ? '<a class="pilula" href="/">Voltar</a>' : '<span class="marca">NASPro</span><span><a class="pilula" href="/dashboard">Dashboard</a> <a class="pilula" href="/conectores">Conectores</a></span>'}</div>${corpo}</main></body></html>`;
+const pagina = (corpo, voltar, segundos = voltar ? 0 : 60) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NASPro</title><link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/icone-192.png"><link rel="apple-touch-icon" href="/icone-192.png"><meta name="theme-color" content="#2f50c8">${segundos ? `<meta http-equiv="refresh" content="${segundos}">` : ''}<style>${CSS}</style></head><body><main><div class="topo">${voltar ? '<a class="pilula" href="/">Voltar</a>' : '<span class="marca">NASPro</span><span><a class="pilula" href="/dashboard">Dashboard</a> <a class="pilula" href="/conectores">Conectores</a></span>'}</div>${corpo}</main></body></html>`;
 
 async function inicio() {
   const e = await estado();
@@ -130,6 +142,7 @@ ${copia ? `<p class="suave">Última cópia do Drive: ${esc(copia)}</p>` : ''}
 <a class="porta filme" href="/filmes">${pelicula}<h2>Filmes</h2><span>${filmes ? `${filmes} no celular` : 'Nenhum ainda'}</span></a>
 <a class="porta foto" href="/fotos">${paisagem}<h2>Fotos</h2><span>${fotos ? `${fotos} no celular` : 'Nenhuma ainda'}</span></a>
 </div>
+<a class="principal" href="/controle">Controle remoto</a>
 <a class="principal" href="https://drive.google.com/drive/search?q=SERVIDOR" target="_blank" rel="noopener">Adicionar arquivos no Drive</a>`);
 }
 
@@ -190,6 +203,9 @@ function filmes() {
     : '<p class="suave">Ainda não há filmes. Coloque-os na pasta de filmes do Drive.</p>'}`, true);
 }
 
+// Artists are the folders right inside the music folder.
+const listarArtistas = () => pastas(/^m[uú]sic/i).flatMap((d) => entradas(d).filter((e) => e.isDirectory()).map((e) => e.name)).sort((a, b) => a.localeCompare(b, 'pt'));
+
 // Photos are shown only on the phone itself or through Tailscale, never to others on a shared Wi-Fi.
 const reservado = (req) => {
   const ip = (req.socket.remoteAddress || '').replace('::ffff:', '');
@@ -206,6 +222,41 @@ function fotos(req) {
       : `<p class="suave">${lista.length} fotos no celular. Para vê-las, use o endereço do Tailscale.</p>`;
   }
   return pagina(`<h1>Fotos</h1>${corpo}`, true);
+}
+
+// The script of the remote-control page. It runs in the browser.
+function botoesDoControle() {
+  const aviso = document.querySelector('#aviso');
+  const pedir = async (acao, alvo) => {
+    aviso.textContent = 'Enviando…';
+    try {
+      const r = await fetch('/controle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao, alvo }) });
+      aviso.textContent = (await r.json()).texto;
+    } catch (e) {
+      aviso.textContent = 'Sem contato com o NASPro.';
+    }
+  };
+  document.querySelectorAll('button[data-acao]').forEach((b) => b.addEventListener('click', () => pedir(b.dataset.acao, b.dataset.alvo)));
+  document.querySelector('form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const alvo = ev.target.alvo.value.trim();
+    if (alvo) pedir('tocar', alvo);
+  });
+  pedir('tocando');
+}
+
+function telaControle(req) {
+  if (!reservado(req)) return pagina('<h1>Controle remoto</h1><p class="suave">Para usar o controle, abra o NASPro pelo endereço do Tailscale.</p>', true);
+  const botao = (acao, nome, classe = '') => `<button type="button" data-acao="${acao}"${classe}>${nome}</button>`;
+  return pagina(`<h1>Controle remoto</h1>
+<p class="faixa" id="aviso" role="status">Procurando o tocador…</p>
+<div class="botoes">${botao('anterior', 'Anterior')}${botao('continua', 'Tocar', ' class="forte"')}${botao('proxima', 'Próxima')}
+${botao('baixo', 'Volume −')}${botao('pausa', 'Pausar')}${botao('alto', 'Volume +')}
+${botao('tocando', 'O que toca?')}${botao('para', 'Parar')}${botao('tocar', 'Sortear disco')}</div>
+<form class="busca"><input name="alvo" aria-label="Artista, disco ou música" placeholder="Artista, disco ou música" autocomplete="off"><button class="forte">Tocar</button></form>
+<div class="artistas" translate="no">${listarArtistas().map((n) => `<button type="button" data-acao="tocar" data-alvo="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+<p class="suave" style="margin-top:18px">O som sai no aparelho onde o tocador está aberto.</p>
+<script>(${botoesDoControle})()</script>`, true);
 }
 
 async function conectores(req) {
@@ -240,9 +291,13 @@ function ouvir(req, res) {
   res.on('close', () => { clearInterval(vivo); if (tocadores.get(id)?.res === res) tocadores.delete(id); });
 }
 
+// The bot calls from the phone itself. The control page calls through Tailscale, and only
+// with JSON from this same address, so another site open in the browser cannot send commands.
+const podeComandar = (req) => /^(::ffff:)?127\.0\.0\.1$|^::1$/.test(req.socket.remoteAddress || '')
+  || (reservado(req) && /^application\/json/.test(req.headers['content-type'] || '') && req.headers.origin === `http://${req.headers.host}`);
+
 async function comandar(req, res) {
-  const ip = req.socket.remoteAddress || '';
-  if (!/^(::ffff:)?127\.0\.0\.1$|^::1$/.test(ip)) { res.writeHead(403); return res.end(); }
+  if (!podeComandar(req)) { res.writeHead(403); return res.end(); }
   const { acao, alvo } = await corpo(req);
   const responder = (texto) => { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ texto })); };
   const escolhido = [...tocadores.values()].sort((a, b) => b.uso - a.uso)[0];
@@ -308,11 +363,30 @@ function tocador(req, res) {
 
 const TIPOS = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' };
 
+const MANIFESTO = JSON.stringify({
+  name: 'NASPro',
+  short_name: 'NASPro',
+  start_url: '/',
+  display: 'standalone',
+  background_color: '#161c2e',
+  theme_color: '#2f50c8',
+  icons: [192, 512].map((n) => ({ src: `/icone-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })),
+});
+
 async function atender(req, res) {
   const url = req.url.split('?')[0];
   if (url === '/musicas' || url === '/musicas/') { res.writeHead(302, { Location: '/musicas/app/' }); return res.end(); }
   if (url.startsWith('/musicas/')) return tocador(req, res);
   if (await controle(req, res, url)) return undefined;
+  const icone = url.match(/^\/icone-(192|512)\.png$/);
+  if (icone) {
+    res.writeHead(200, { 'Content-Type': 'image/png' });
+    return fs.createReadStream(path.join(__dirname, `icone-${icone[1]}.png`)).on('error', () => res.destroy()).pipe(res);
+  }
+  if (url === '/app.webmanifest') {
+    res.writeHead(200, { 'Content-Type': 'application/manifest+json' });
+    return res.end(MANIFESTO);
+  }
   const foto = url.match(/^\/foto\/(\d+)$/);
   if (foto) {
     const arquivo = reservado(req) && listarFotos()[Number(foto[1])];
@@ -320,7 +394,7 @@ async function atender(req, res) {
     res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arquivo).toLowerCase()] });
     return fs.createReadStream(arquivo).on('error', () => res.destroy()).pipe(res);
   }
-  const rotas = { '/': inicio, '/dashboard': dashboard, '/filmes': filmes, '/fotos': fotos, '/conectores': conectores };
+  const rotas = { '/': inicio, '/dashboard': dashboard, '/controle': telaControle, '/filmes': filmes, '/fotos': fotos, '/conectores': conectores };
   if (!Object.hasOwn(rotas, url)) { res.writeHead(302, { Location: '/' }); return res.end(); }
   const html = await rotas[url](req);
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

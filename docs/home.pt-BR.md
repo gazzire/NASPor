@@ -7,8 +7,12 @@ Um endereço só para a casa: `http://IP-DO-CELULAR:8080` (use o IP do Tailscale
 - Os filmes aparecem em lista; assistir por ela ainda não está pronto.
 - As fotos só aparecem pelo Tailscale, não para outras pessoas num Wi-Fi compartilhado.
 
-Instalar: copie `web/painel.js` para `~/naspro/`, `pm2 start ~/naspro/painel.js --name painel`, `pm2 save`. O tocador precisa de `ND_BASEURL=/musicas` (já está no `tocador.sh`).
+Instalar: copie `web/painel.js`, `web/controle.js` e `web/icone-*.png` para `~/naspro/`, `pm2 start ~/naspro/painel.js --name painel`, `pm2 save`. O tocador precisa de `ND_BASEURL=/musicas` (já está no `tocador.sh`).
 
 Dentro do tocador, o botão **Início** abre a tela inicial por cima, sem parar a música.
+
+**Controle remoto** (`/controle`, botão na tela inicial): tocar, pausar, próxima, volume e artistas no tocador que estiver aberto. Só pelo Tailscale.
+
+**Instalar como app** (se quiser): no Chrome do celular, ⋮ → Adicionar à tela inicial; no computador, ⋮ → Transmitir, salvar e compartilhar → Instalar página como app.
 
 **Dashboard** (botão no topo): temperatura da bateria, carga, tomada, saúde da bateria, espaço, memória, tempo ligado, programas e acervo, atualizado a cada 30 segundos.
