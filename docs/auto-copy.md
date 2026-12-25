@@ -19,3 +19,7 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 ## IMDb rating
 
 When a new title arrives, the official [IMDb ratings file](https://developer.imdb.com/non-commercial-datasets/) (personal, non-commercial use) is downloaded and every rating is refreshed. Information courtesy of IMDb (https://www.imdb.com). Used with permission.
+
+## Films in the Files app
+
+To see the films outside Termux, move them to the shared storage and leave a link: `mv ~/SERVIDOR/FILMES /storage/emulated/0/NASPro/Filmes && ln -s /storage/emulated/0/NASPro/Filmes ~/SERVIDOR/FILMES` (needs `termux-setup-storage`). From then on the phone is in charge of that folder: what you delete or add on the phone stays that way, new files still arrive, and what you delete on Drive is deleted on the phone. Drive is never changed.
