@@ -72,5 +72,8 @@ const msg = (id, text, type = 'private') => ({ chat: { id, type }, text });
   assert.strictEqual(chamadas, 1, 'player commands must not call the AI');
   await receber(msg(dono, 'para que serve um NAS'));
   assert.strictEqual(chamadas, 2, 'an ordinary question starting with "para" goes to the AI');
+  await receber(msg(dono, 'me manda o link'));
+  assert.match(enviados[enviados.length - 1], /^NASPro:/);
+  assert.strictEqual(chamadas, 2, 'a link request must not call the AI');
   console.log('OK');
 })();

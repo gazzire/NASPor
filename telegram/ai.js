@@ -94,6 +94,9 @@ function links() {
 
 const COMANDOS = { links, musicas, filmes, fotos };
 
+// A short phrase about the link or the address gets the real one, not the AI.
+const pedeLink = (texto) => texto.trim().split(/\s+/).length <= 8 && /\b(link[es]*|linques?|endere[cç]os?)(?![a-zà-ú])/i.test(texto);
+
 // Turns a phrase into a remote-control command; null means it is a question for the AI.
 function pedidoDeControle(texto) {
   const t = texto.trim().replace(/^\//, '').replace(/[.!?]+$/, '').trim();
@@ -180,6 +183,7 @@ bot.on('message', async (msg) => {
       const nome = msg.text.slice(1).split(/[\s@]/)[0];
       return await enviar(id, Object.hasOwn(COMANDOS, nome) ? COMANDOS[nome]() : AJUDA);
     }
+    if (pedeLink(msg.text)) return await enviar(id, links());
     bot.sendChatAction(id, 'typing').catch(() => {});
     await enviar(id, await perguntar(msg.text));
   } catch (err) {

@@ -93,11 +93,12 @@ function status() {
   return linhas.join('\n');
 }
 
-const ajuda = () => 'Sou o seu mordomo.\n/links - endereços do tocador\n/status - bateria, espaço e cópia do Drive';
+const ajuda = () => 'Sou o seu mordomo.\n/links - endereços do tocador (ou peça "o link")\n/status - bateria, espaço e cópia do Drive';
 
 const comandos = { links, status, start: ajuda, ajuda };
-bot.onText(/^\/(links|status|start|ajuda)(?:@\w+)?$/, (msg, m) => {
-  if (isOwner(msg)) bot.sendMessage(msg.chat.id, comandos[m[1]]());
+// A command, or any phrase that asks for the link or the address.
+bot.onText(/^\/(links|status|start|ajuda)(?:@\w+)?$|^(?!\/).*\b(?:link[es]*|linques?|endere[cç]os?)(?![a-zà-ú])/i, (msg, m) => {
+  if (isOwner(msg)) bot.sendMessage(msg.chat.id, comandos[(m[1] || 'links').toLowerCase()]());
 });
 
 bot.setMyCommands([
