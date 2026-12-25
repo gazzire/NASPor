@@ -16,3 +16,5 @@ Inside the player, the **Início** button opens the home screen on top, without 
 **Install as an app** (optional): in Chrome on the phone, ⋮ → Add to Home screen; on a computer, ⋮ → Cast, save and share → Install page as app.
 
 **Dashboard** (button at the top): battery temperature, charge, charger, battery health, space, memory, uptime, running programs and library, refreshed every 30 seconds.
+
+**Cover and data:** put `<movie name>.jpg` (cover), `-fundo.jpg` (background) and `.json` (`nota`, `classificacao`, `duracao`, `genero`, `sinopse`) next to the movie on the Drive or in `~/naspro/info/`.

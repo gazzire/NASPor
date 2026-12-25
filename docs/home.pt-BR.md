@@ -16,3 +16,5 @@ Dentro do tocador, o botão **Início** abre a tela inicial por cima, sem parar 
 **Instalar como app** (se quiser): no Chrome do celular, ⋮ → Adicionar à tela inicial; no computador, ⋮ → Transmitir, salvar e compartilhar → Instalar página como app.
 
 **Dashboard** (botão no topo): temperatura da bateria, carga, tomada, saúde da bateria, espaço, memória, tempo ligado, programas e acervo, atualizado a cada 30 segundos.
+
+**Capa e dados:** coloque `<nome do filme>.jpg` (capa), `-fundo.jpg` (fundo) e `.json` (`nota`, `classificacao`, `duracao`, `genero`, `sinopse`) ao lado do filme no Drive ou em `~/naspro/info/`.

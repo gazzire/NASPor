@@ -261,13 +261,22 @@ const assistir = (f) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="
 <video src="/filme/${relativo(f)}" controls autoplay playsinline></video><p id="erro" hidden>O navegador não toca este formato. Use "Abrir no VLC".</p>
 <script>document.querySelector('video').addEventListener('error', () => { document.querySelector('#erro').hidden = false; });</script></body></html>`;
 
-// Synopsis: a .txt with the same name as the movie, if the owner put one there.
-function sinopse(f) {
-  try {
-    return fs.readFileSync(f.slice(0, -path.extname(f).length) + '.txt', 'utf8').trim().slice(0, 400);
-  } catch (e) {
+// Cover and data chosen by the owner: next to the movie (Drive) or in ~/naspro/info, which the Drive copy never touches.
+const INFO = path.join(__dirname, 'info');
+const bases = (f) => [f.slice(0, -path.extname(f).length), path.join(INFO, nomeFilme(f))];
+const imagemDe = (f, sufixo) => bases(f).flatMap((b) => ['.jpg', '.jpeg', '.png', '.webp'].map((e) => b + sufixo + e)).find((c) => fs.existsSync(c));
+
+// Optional <name>.json: { nota, classificacao, duracao, genero, sinopse }. A <name>.txt is only the synopsis.
+function extras(f) {
+  const ler = (ext) => {
+    for (const b of bases(f)) {
+      try { return fs.readFileSync(b + ext, 'utf8'); } catch (e) { /* not there */ }
+    }
     return '';
-  }
+  };
+  let dados = {};
+  try { dados = JSON.parse(ler('.json') || '{}'); } catch (e) { console.error('[info]', e.message); }
+  return { ...dados, sinopse: String(dados.sinopse || ler('.txt')).trim().slice(0, 400) };
 }
 
 function filmes(req) {
@@ -283,14 +292,20 @@ function filmes(req) {
     if (!fileiras.has(titulo)) fileiras.set(titulo, []);
     fileiras.get(titulo).push(f);
   }
-  const capa = (f) => `<a class="capa" href="${esc(linkFilme(req, f))}"><img src="/capa/${relativo(f)}" alt="" loading="lazy" onerror="this.remove()"><b>${esc(fichaFilme(f).titulo)}</b></a>`;
+  // A real cover already has the name on it; a scene from the movie needs the title.
+  const capa = (f) => {
+    const imagem = imagemDe(f, '');
+    const { titulo } = fichaFilme(f);
+    return `<a class="capa" href="${esc(linkFilme(req, f))}" title="${esc(titulo)}"><img src="/capa/${relativo(f)}?v=${imagem ? Math.round(fs.statSync(imagem).mtimeMs) : 0}" alt="${esc(titulo)}" loading="lazy" onerror="this.remove()">${imagem ? '' : `<b>${esc(titulo)}</b>`}</a>`;
+  };
   const fileira = (titulo, itens) => `<h2>${esc(titulo)}</h2><div class="fileira">${itens.map(capa).join('')}</div>`;
   const estrela = recentes[0];
   const { titulo, dados } = fichaFilme(estrela);
-  const texto = sinopse(estrela);
+  const mais = extras(estrela);
+  const linha = [dados, mais.classificacao, mais.duracao, mais.genero, mais.nota && `★ ${mais.nota} IMDb`].filter(Boolean).join(' · ');
   const info = fs.statSync(estrela);
   return cinemaPagina(`<header class="destaque"><div class="cena" style="background-image:url('/fundo/${relativo(estrela).replace(/'/g, '%27')}')"></div>
-<h1>${esc(titulo)}</h1><p class="dados">${esc(dados)}</p>${texto ? `<p class="sinopse">${esc(texto)}</p>` : ''}
+<h1>${esc(titulo)}</h1><p class="dados">${esc(linha)}</p>${mais.sinopse ? `<p class="sinopse">${esc(mais.sinopse)}</p>` : ''}
 <div class="botoes-filme"><a class="assistir" href="${esc(linkFilme(req, estrela))}">▶ Assistir</a>
 <details><summary>Mais informações</summary><p>Arquivo: ${esc(path.basename(estrela))}<br>Tamanho: ${gb(info.size / 1024)} GB<br>Chegou em ${info.mtime.toLocaleDateString('pt-BR')}</p></details></div></header>
 ${fileira('Chegaram agora', recentes.slice(0, 12))}
@@ -332,8 +347,7 @@ let fila = Promise.resolve();
 
 async function quadroDe(f, tipo) {
   const { junto, filtro } = QUADROS[tipo];
-  const semExt = f.slice(0, -path.extname(f).length);
-  const imagem = ['.jpg', '.jpeg', '.png', '.webp'].map((e) => semExt + junto + e).find((c) => fs.existsSync(c));
+  const imagem = imagemDe(f, junto);
   if (imagem) return imagem;
   const pronta = path.join(CAPAS, `${crypto.createHash('md5').update(`${f}:${fs.statSync(f).size}:${filtro}`).digest('hex')}.jpg`);
   fila = fila.then(async () => {
