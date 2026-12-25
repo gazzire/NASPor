@@ -396,7 +396,7 @@ const reservado = (req) => {
   return ip === '127.0.0.1' || ip === '::1' || (a === 100 && b >= 64 && b <= 127);
 };
 
-// Movies are also open to whoever is on the home network (private addresses).
+// Movies and the remote control are also open to whoever is on the home network (private addresses).
 const emCasa = (req) => reservado(req)
   || /^(::ffff:)?(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(req.socket.remoteAddress || '');
 
@@ -433,7 +433,7 @@ function botoesDoControle() {
 }
 
 function telaControle(req) {
-  if (!reservado(req)) return pagina('<h1>Controle remoto</h1><p class="suave">Para usar o controle, abra o NASPro pelo endereço do Tailscale.</p>', true);
+  if (!emCasa(req)) return pagina('<h1>Controle remoto</h1><p class="suave">Para usar o controle, use o Wi-Fi de casa ou o Tailscale.</p>', true);
   const botao = (acao, nome, classe = '') => `<button type="button" data-acao="${acao}"${classe}>${nome}</button>`;
   return pagina(`<h1>Controle remoto</h1>
 <p class="faixa" id="aviso" role="status">Procurando o tocador…</p>
@@ -466,7 +466,7 @@ ${linha('NASPro IA (Telegram)', e.programas['telegram-ia-bridge'], 'ligado')}
 ${linha('Tailscale', tailscale || reservado(req), 'ligado')}
 <h2 style="margin-top:24px">Links de uso</h2>
 ${link('Fixo', tailscale, 'Em qualquer lugar, com o Tailscale ligado. Abre tudo.')}
-${link('Casa', casa, 'Só no Wi-Fi de casa. Abre música e filmes.')}
+${link('Casa', casa, 'Só no Wi-Fi de casa. Abre música, filmes e controle remoto.')}
 <script>
 // The clipboard API needs https, so copy the old way.
 for (const b of document.querySelectorAll('[data-link]')) b.onclick = () => {
@@ -499,10 +499,10 @@ function ouvir(req, res) {
   res.on('close', () => { clearInterval(vivo); if (tocadores.get(id)?.res === res) tocadores.delete(id); });
 }
 
-// The bot calls from the phone itself. The control page calls through Tailscale, and only
+// The bot calls from the phone itself. The control page calls from the home network or Tailscale, and only
 // with JSON from this same address, so another site open in the browser cannot send commands.
 const podeComandar = (req) => /^(::ffff:)?127\.0\.0\.1$|^::1$/.test(req.socket.remoteAddress || '')
-  || (reservado(req) && /^application\/json/.test(req.headers['content-type'] || '') && req.headers.origin === `http://${req.headers.host}`);
+  || (emCasa(req) && /^application\/json/.test(req.headers['content-type'] || '') && req.headers.origin === `http://${req.headers.host}`);
 
 async function comandar(req, res) {
   if (!podeComandar(req)) { res.writeHead(403); return res.end(); }

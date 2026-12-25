@@ -12,7 +12,7 @@ Instalar: copie `web/painel.js`, `web/controle.js` e `web/icone-*.png` para `~/n
 
 Dentro do tocador, o botão **Início** abre a tela inicial por cima, sem parar a música.
 
-**Controle remoto** (`/controle`, botão na tela inicial): tocar, pausar, próxima, volume e artistas no tocador que estiver aberto. Só pelo Tailscale.
+**Controle remoto** (`/controle`, botão na tela inicial): tocar, pausar, próxima, volume e artistas no tocador que estiver aberto. No Wi-Fi de casa ou pelo Tailscale.
 
 **Instalar como app** (se quiser): no Chrome do celular, ⋮ → Adicionar à tela inicial; no computador, ⋮ → Transmitir, salvar e compartilhar → Instalar página como app.
 
