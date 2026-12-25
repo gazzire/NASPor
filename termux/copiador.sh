@@ -44,6 +44,8 @@ passada() {
       imag*|foto*|photo*|fi*lme*|movie*|video*) sincronizar "$pasta" ;;
     esac </dev/null
   done <<<"$pastas"
+  # Covers for new movies (needs TMDB_KEY in ~/config.env).
+  [ -f "$HOME/naspro/capas.js" ] && node "$HOME/naspro/capas.js" </dev/null
   log "Passada concluida."
 }
 
