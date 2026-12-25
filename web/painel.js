@@ -140,10 +140,9 @@ async function inicio() {
   const musicas = contarMusicas();
   const filmes = listarFilmes().length;
   const fotos = listarFotos().length;
-  const copia = ultimaCopia();
-  return pagina(`<h1>${e.avisos.length ? 'Precisa de atenção.' : 'Tudo funcionando.'}</h1>
-<p class="estado${e.avisos.length ? ' alerta' : ''}"><span class="ponto"></span>${esc([...e.avisos, ...e.linha].join(', '))}</p>
-${copia ? `<p class="suave">Última cópia do Drive: ${esc(copia)}</p>` : ''}
+  // The screen stays clean: only a problem is announced. The readings are in the dashboard.
+  return pagina(`${e.avisos.length ? `<h1>Precisa de atenção.</h1>
+<p class="estado alerta"><span class="ponto"></span>${esc(e.avisos.join(', '))}</p>` : ''}
 <div class="portas">
 <a class="porta musica" href="/musicas/app/">${disco}<h2>Músicas</h2><span>${musicas ? `${musicas} músicas` : 'Nenhuma ainda'}</span></a>
 <a class="porta filme" href="/filmes">${pelicula}<h2>Filmes</h2><span>${filmes ? `${filmes} no celular` : 'Nenhum ainda'}</span></a>

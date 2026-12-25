@@ -2,7 +2,7 @@
 
 One address for the whole house: `http://PHONE-IP:8080` (use the Tailscale IP to have the same address anywhere).
 
-- Real state of the phone, last Drive copy and connectors.
+- A warning appears only when something is wrong; the readings are in the dashboard.
 - Music opens inside it, under `/musicas`, with the player password.
 - Movies show as covers, in one row for each folder; a tap opens VLC (on a computer it downloads a `.m3u` for VLC). Only through Tailscale. The cover is an image with the movie's name, or a scene taken with `ffmpeg`.
 - Photos are shown only through Tailscale, not to others on a shared Wi-Fi.
