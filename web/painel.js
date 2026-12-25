@@ -426,7 +426,6 @@ function botoesDoControle() {
     pausado = true;
     capa.src = '/icone-512.png';
     $('#musica').textContent = nome;
-    $('#artista').textContent = '';
     meio.classList.remove('tocando');
   };
   // Asks the open player what it is playing.
@@ -443,7 +442,6 @@ function botoesDoControle() {
         chave = estado.chave;
         pausado = estado.pausado;
         $('#musica').textContent = estado.musica;
-        $('#artista').textContent = estado.artista;
         meio.classList.toggle('tocando', !pausado);
         meio.setAttribute('aria-label', pausado ? 'Tocar' : 'Pausar');
       }
@@ -495,7 +493,7 @@ function telaControle(req) {
   const tecla = (acao, classe, nome, dentro) => `<button type="button" class="${classe}" data-acao="${acao}" aria-label="${nome}">${dentro}</button>`;
   return pagina(`${CSS_CONTROLE}
 <img class="disco" id="capa" src="/icone-512.png" alt="Capa do disco">
-<p class="faixa-atual" translate="no"><b id="musica">Procurando o tocador…</b><span class="suave" id="artista"></span></p>
+<p class="faixa-atual" translate="no"><b id="musica">Procurando o tocador…</b></p>
 <div class="roda">
 ${tecla('alto', 'cima', 'Volume +', '+')}
 ${tecla('anterior', 'esquerda', 'Anterior', svg('M6 5h2v14H6zM20 5v14L9 12z'))}
@@ -506,7 +504,6 @@ ${tecla('baixo', 'baixo', 'Volume −', '−')}
 <p class="suave" id="aviso" role="status"></p>
 <div class="dois"><button type="button" data-acao="para">Parar</button><button type="button" data-acao="tocar">Sortear disco</button></div>
 <form class="busca"><input name="alvo" aria-label="Artista, disco ou música" placeholder="Artista, disco ou música" autocomplete="off"><button class="forte">Tocar</button></form>
-<p class="suave" style="margin-top:18px">O som sai no aparelho onde o tocador está aberto.</p>
 <script>(${botoesDoControle})()</script>`, true);
 }
 
