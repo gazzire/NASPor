@@ -95,13 +95,41 @@ function status() {
 
 const ajuda = () => 'Sou o seu mordomo.\n/links - 🔗 link do NASPro (ou peça "o link")\n/status - bateria, espaço e cópia do Drive';
 
+// Asks the phone to copy from Drive now and tells the owner when it is done.
+function pedirCopia(avisar) {
+  const sinais = ['atualizar-agora', 'copiando'].map((n) => path.join(process.env.HOME, 'naspro', n));
+  const req = require('http').request({ host: '127.0.0.1', port: 8080, path: '/atualizar', method: 'POST' }, (res) => {
+    res.resume();
+    let voltas = 0;
+    const relogio = setInterval(() => {
+      voltas += 1;
+      if (sinais.some((f) => fs.existsSync(f))) {
+        if (voltas < 360) return;
+        clearInterval(relogio);
+        return avisar('A cópia continua. Arquivos grandes demoram; veja depois em /status.');
+      }
+      clearInterval(relogio);
+      return avisar('Pronto: o celular está igual ao Drive.');
+    }, 10000);
+  });
+  req.on('error', () => avisar('A tela do NASPro está desligada no celular.'));
+  req.end();
+}
+
 const comandos = { links, status, start: ajuda, ajuda };
 // A command, or any phrase that asks for the link or the address.
 bot.onText(/^\/(links|status|start|ajuda)(?:@\w+)?$|^(?!\/).*\b(?:link[es]*|linques?|endere[cç]os?)(?![a-zà-ú])/i, (msg, m) => {
   if (isOwner(msg)) bot.sendMessage(msg.chat.id, comandos[(m[1] || 'links').toLowerCase()]());
 });
 
+bot.onText(/^\/atualizar(?:@\w+)?$|^atualiza(?:r)?(?: o)?(?: drive)?[.!]?$/i, (msg) => {
+  if (!isOwner(msg)) return;
+  bot.sendMessage(msg.chat.id, 'Atualizando do Drive. Aviso quando terminar.');
+  pedirCopia((texto) => bot.sendMessage(msg.chat.id, texto));
+});
+
 bot.setMyCommands([
+  { command: 'atualizar', description: '🔄 Atualizar do Drive' },
   { command: 'links', description: '🔗 Link do NASPro' },
   { command: 'status', description: 'Bateria, espaço e cópia do Drive' },
   { command: 'ajuda', description: 'O que eu sei fazer' },

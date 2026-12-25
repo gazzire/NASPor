@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Copies the Drive folder SERVIDOR to the phone every 15 minutes (one way: Drive -> phone).
+# Copies the Drive folder SERVIDOR to the phone every 5 minutes, or at once when asked (one way: Drive -> phone).
 # Optional music filter (rclone --filter-from format): ~/naspro/musicas.filtro
 # Usage: copiador.sh        loop forever
 #        copiador.sh once   single pass
@@ -9,6 +9,8 @@ FILTRO="$HOME/naspro/musicas.filtro"
 MAX_APAGAR=50          # more removals than this: copy only, delete nothing
 MIN_LIVRE_KB=5242880   # keep 5 GB free
 MAX_CALOR=42           # battery degrees Celsius
+PEDIDO="$HOME/naspro/atualizar-agora"   # created by the "Atualizar do Drive" button
+OCUPADO="$HOME/naspro/copiando"         # exists while a pass is running
 
 log() { echo "$(date '+%d/%m %H:%M') $*"; }
 
@@ -47,4 +49,10 @@ passada() {
 
 if [ "$1" = once ]; then passada; exit; fi
 termux-wake-lock
-while :; do passada; sleep 900; done
+while :; do
+  rm -f "$PEDIDO"
+  touch "$OCUPADO"
+  passada
+  rm -f "$OCUPADO"
+  for _ in $(seq 30); do [ -f "$PEDIDO" ] && break; sleep 10; done
+done

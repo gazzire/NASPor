@@ -13,3 +13,5 @@ Instalar: crie o robô no [BotFather](https://t.me/BotFather), ponha `BOT_TOKEN`
 O menu do robô de IA também tem `/links`, `/musicas`, `/filmes` e `/fotos`, respondidos pelos arquivos do celular, sem usar a IA.
 
 Se o endereço de casa mudar, o robô manda o novo para você (confere a cada 5 minutos).
+
+`/atualizar` (nos dois robôs) copia do Drive na hora e avisa quando terminar.

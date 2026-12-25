@@ -119,6 +119,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--foto);outline-o
 .busca input{flex:1}
 .artistas{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .artistas button{padding:10px 16px;border-radius:99px}
+.botao{width:100%;border:0;font:800 20px/1.5 inherit;font-family:inherit;cursor:pointer}
+.botao:disabled{opacity:.6;cursor:default}
+.centro{text-align:center;margin-top:8px;font-size:15px}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:20px}
 .grade img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 @media(max-width:420px){.porta{padding:18px}h2{font-size:22px}}`;
@@ -128,6 +131,17 @@ const pelicula = `<svg viewBox="0 0 200 40" aria-hidden="true"><g fill="#fff" fi
 const paisagem = '<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><circle cx="150" cy="32" r="15" fill="#fff" fill-opacity=".8"/><path d="M0 100V70L55 35l40 38 35-22 70 49Z" fill="#8a5a00" fill-opacity=".35"/></svg>';
 
 const pagina = (corpo, voltar, segundos = voltar ? 0 : 60) => `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NASPro</title><link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/icone-192.png"><link rel="apple-touch-icon" href="/icone-192.png"><meta name="theme-color" content="#2f50c8">${segundos ? `<meta http-equiv="refresh" content="${segundos}">` : ''}<style>${CSS}</style></head><body><main><div class="topo">${voltar ? '<a class="pilula" href="/">Voltar</a>' : '<span class="marca">NASPro</span><span><a class="pilula" href="/dashboard">Dashboard</a> <a class="pilula" href="/conectores">Conectores</a></span>'}</div>${corpo}</main></body></html>`;
+
+// The "Atualizar do Drive" button leaves a note that termux/copiador.sh picks up.
+const PEDIDO = path.join(__dirname, 'atualizar-agora');
+const OCUPADO = path.join(__dirname, 'copiando');
+const atualizando = () => fs.existsSync(PEDIDO) || fs.existsSync(OCUPADO);
+
+function botaoAtualizar() {
+  const ultima = ultimaCopia();
+  return `<form method="post" action="/atualizar"><button class="principal botao" ${atualizando() ? 'disabled' : ''}>${atualizando() ? 'Atualizando do Drive…' : 'Atualizar do Drive'}</button></form>
+${ultima ? `<p class="suave centro">Última atualização: ${esc(ultima)}</p>` : ''}`;
+}
 
 async function inicio() {
   const e = await estado();
@@ -142,8 +156,9 @@ async function inicio() {
 <a class="porta filme" href="/filmes">${pelicula}<h2>Filmes</h2><span>${filmes ? `${filmes} no celular` : 'Nenhum ainda'}</span></a>
 <a class="porta foto" href="/fotos">${paisagem}<h2>Fotos</h2><span>${fotos ? `${fotos} no celular` : 'Nenhuma ainda'}</span></a>
 </div>
+${botaoAtualizar()}
 <a class="principal" href="/controle">Controle remoto</a>
-<a class="principal" href="https://drive.google.com/drive/search?q=SERVIDOR" target="_blank" rel="noopener">Adicionar arquivos no Drive</a>`);
+<a class="principal" href="https://drive.google.com/drive/search?q=SERVIDOR" target="_blank" rel="noopener">Adicionar arquivos no Drive</a>`, false, atualizando() ? 8 : 60);
 }
 
 const gb = (kb) => (kb / 1048576).toFixed(1).replace('.', ',');
@@ -672,6 +687,11 @@ async function atender(req, res) {
   if (url === '/musicas' || url === '/musicas/') { res.writeHead(302, { Location: '/musicas/app/' }); return res.end(); }
   if (url.startsWith('/musicas/')) return tocador(req, res);
   if (await controle(req, res, url)) return undefined;
+  if (url === '/atualizar' && req.method === 'POST') {
+    if (emCasa(req)) fs.writeFileSync(PEDIDO, '');
+    res.writeHead(303, { Location: '/' });
+    return res.end();
+  }
   if (await cinema(req, res, url)) return undefined;
   const icone = url.match(/^\/icone-(192|512)\.png$/);
   if (icone) {

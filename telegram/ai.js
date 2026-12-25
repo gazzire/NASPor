@@ -168,6 +168,27 @@ bot.on('polling_error', (err) => console.error('[polling_error]', err.code || 'e
 // Private chat with the owner only; everyone else gets no answer.
 const isOwner = (msg) => msg.chat.type === 'private' && String(msg.chat.id) === CHAT_ID;
 
+// Asks the phone to copy from Drive now and tells the owner when it is done.
+function pedirCopia(avisar) {
+  const sinais = ['atualizar-agora', 'copiando'].map((n) => path.join(process.env.HOME, 'naspro', n));
+  const req = require('http').request({ host: '127.0.0.1', port: 8080, path: '/atualizar', method: 'POST' }, (res) => {
+    res.resume();
+    let voltas = 0;
+    const relogio = setInterval(() => {
+      voltas += 1;
+      if (sinais.some((f) => fs.existsSync(f))) {
+        if (voltas < 360) return;
+        clearInterval(relogio);
+        return avisar('A cópia continua. Arquivos grandes demoram; veja depois em /status.');
+      }
+      clearInterval(relogio);
+      return avisar('Pronto: o celular está igual ao Drive.');
+    }, 10000);
+  });
+  req.on('error', () => avisar('A tela do NASPro está desligada no celular.'));
+  req.end();
+}
+
 // Telegram accepts at most 4096 characters per message.
 async function enviar(id, texto) {
   for (let i = 0; i < texto.length; i += 4000) await bot.sendMessage(id, texto.slice(i, i + 4000));
@@ -177,6 +198,10 @@ bot.on('message', async (msg) => {
   if (!msg.text || !isOwner(msg)) return;
   const id = msg.chat.id;
   try {
+    if (/^\/atualizar(@\w+)?$|^atualiza(r)?( o)?( drive)?[.!]?$/i.test(msg.text.trim())) {
+      await enviar(id, 'Atualizando do Drive. Aviso quando terminar.');
+      return pedirCopia((texto) => enviar(id, texto).catch(() => {}));
+    }
     const pedido = pedidoDeControle(msg.text);
     if (pedido) return await enviar(id, await controlar(pedido));
     if (msg.text.startsWith('/')) {
@@ -193,6 +218,7 @@ bot.on('message', async (msg) => {
 });
 
 bot.setMyCommands([
+  { command: 'atualizar', description: '🔄 Atualizar do Drive' },
   { command: 'links', description: '🔗 Link do NASPro' },
   { command: 'musicas', description: 'Artistas no celular' },
   { command: 'filmes', description: 'Filmes no celular' },
