@@ -5,6 +5,7 @@ Um endereço só para a casa: `http://IP-DO-CELULAR:8080` (use o IP do Tailscale
 - Um aviso só aparece quando há algo errado; as leituras ficam no dashboard.
 - As músicas abrem por dentro dela, em `/musicas`, com a senha do tocador.
 - A tela de filmes é escura, com menu lateral, um destaque no topo (o filme mais novo, com sinopse de um `.txt` de mesmo nome) e fileiras de capas, uma para cada pasta; um toque abre o VLC no Android; no computador o filme passa na própria tela, com "Abrir no VLC" como segunda opção. No Wi-Fi de casa ou pelo Tailscale. A capa é uma imagem com o nome do filme, ou uma cena tirada com `ffmpeg`.
+- A tela Conectores mostra os links de uso (o do Tailscale e o do Wi-Fi de casa), lidos a cada visita, com botão de copiar.
 - As fotos só aparecem pelo Tailscale, não para outras pessoas num Wi-Fi compartilhado.
 
 Instalar: copie `web/painel.js`, `web/controle.js` e `web/icone-*.png` para `~/naspro/`, `pm2 start ~/naspro/painel.js --name painel`, `pm2 save`. O tocador precisa de `ND_BASEURL=/musicas` (já está no `tocador.sh`).
