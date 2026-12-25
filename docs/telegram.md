@@ -15,3 +15,5 @@ The AI bot menu also has `/links`, `/musicas`, `/filmes` and `/fotos`, answered 
 If the home address changes, the bot sends you the new one (checked every 5 minutes).
 
 `/atualizar` (in both bots) copies from Drive at once and tells you when it is done.
+
+`Controle RC` (menu) answers with tappable commands to pause, continue, skip, stop and ask what is playing.
