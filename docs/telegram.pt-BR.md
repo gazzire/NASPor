@@ -16,4 +16,4 @@ Se o endereço de casa mudar, o robô manda o novo para você (confere a cada 5 
 
 `/atualizar` (nos dois robôs) copia do Drive na hora e avisa quando terminar.
 
-`Controle RC` (no menu) mostra botões para pausar, continuar, avançar, parar e ver o que está tocando.
+`Controle RC` (no menu) responde com comandos clicáveis para pausar, continuar, avançar, parar e ver o que está tocando.

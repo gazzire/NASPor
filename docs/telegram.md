@@ -16,4 +16,4 @@ If the home address changes, the bot sends you the new one (checked every 5 minu
 
 `/atualizar` (in both bots) copies from Drive at once and tells you when it is done.
 
-`Controle RC` (menu) shows buttons to pause, continue, skip, stop and ask what is playing.
+`Controle RC` (menu) answers with tappable commands to pause, continue, skip, stop and ask what is playing.
