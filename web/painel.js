@@ -250,7 +250,9 @@ function fichaFilme(f) {
   const nome = nomeFilme(f);
   const ano = /\((19|20)\d\d\)/.exec(nome);
   const qualidade = /\b(2160p|1080p|720p|480p|4k)\b/i.exec(nome);
-  const titulo = nome.replace(/\[[^\]]*\]|\((19|20)\d\d\)/g, '').replace(/[._]+/g, ' ').replace(/\s+/g, ' ').trim() || nome;
+  // Whatever comes after the year or a [tag] is about the file, not part of the title.
+  const inicio = nome.split(/\((?:19|20)\d\d\)|\[/)[0];
+  const titulo = (inicio.includes(' ') ? inicio : inicio.replace(/[._]+/g, ' ')).trim() || nome;
   return { titulo, dados: [ano && ano[0].slice(1, -1), qualidade && qualidade[0]].filter(Boolean).join(' · ') };
 }
 
