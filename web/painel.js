@@ -413,33 +413,101 @@ function fotos(req) {
 
 // The script of the remote-control page. It runs in the browser.
 function botoesDoControle() {
-  const aviso = document.querySelector('#aviso');
+  const $ = (s) => document.querySelector(s);
+  const aviso = $('#aviso');
+  const capa = $('#capa');
+  const meio = $('#meio');
+  let chave = '';
+  let pausado = true;
+  let esperando = false;
+  const enviar = async (acao, alvo) => {
+    const r = await fetch('/controle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao, alvo }) });
+    return r.json();
+  };
+  const limpar = (nome) => {
+    chave = '';
+    pausado = true;
+    capa.src = '/icone-512.png';
+    $('#musica').textContent = nome;
+    $('#artista').textContent = '';
+    meio.classList.remove('tocando');
+  };
+  // Asks the open player what it is playing.
+  const olhar = async () => {
+    if (esperando || document.hidden) return;
+    esperando = true;
+    try {
+      const { texto, estado } = await enviar('estado', chave);
+      if (!estado) {
+        limpar('Nada tocando');
+        if (texto) aviso.textContent = texto === 'Não entendi o comando.' ? 'Atualize a página do tocador (F5).' : texto;
+      } else {
+        if (estado.chave !== chave) capa.src = String(estado.capa || '').startsWith('data:image/') ? estado.capa : '/icone-512.png';
+        chave = estado.chave;
+        pausado = estado.pausado;
+        $('#musica').textContent = estado.musica;
+        $('#artista').textContent = estado.artista;
+        meio.classList.toggle('tocando', !pausado);
+        meio.setAttribute('aria-label', pausado ? 'Tocar' : 'Pausar');
+      }
+    } catch (e) {
+      limpar('Sem contato com o NASPro');
+    }
+    esperando = false;
+  };
   const pedir = async (acao, alvo) => {
     aviso.textContent = 'Enviando…';
     try {
-      const r = await fetch('/controle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao, alvo }) });
-      aviso.textContent = (await r.json()).texto;
+      aviso.textContent = (await enviar(acao, alvo)).texto;
     } catch (e) {
       aviso.textContent = 'Sem contato com o NASPro.';
     }
+    olhar();
   };
   document.querySelectorAll('button[data-acao]').forEach((b) => b.addEventListener('click', () => pedir(b.dataset.acao, b.dataset.alvo)));
-  document.querySelector('form').addEventListener('submit', (ev) => {
+  meio.addEventListener('click', () => pedir(pausado ? 'continua' : 'pausa'));
+  $('form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const alvo = ev.target.alvo.value.trim();
     if (alvo) pedir('tocar', alvo);
   });
-  pedir('tocando');
+  olhar();
+  setInterval(olhar, 3000);
+  document.addEventListener('visibilitychange', olhar);
 }
+
+const CSS_CONTROLE = `<style>
+.disco{display:block;width:min(240px,62vw);aspect-ratio:1;object-fit:cover;margin:14px auto 12px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.faixa-atual{text-align:center;min-height:3.4em}
+.faixa-atual b{display:block;font-size:21px}
+.roda{position:relative;width:min(280px,76vw);aspect-ratio:1;margin:18px auto 6px;border-radius:50%;background:#0d0f14;border:4px solid #8d8f96;box-shadow:inset 0 0 0 20px #15181f,0 12px 28px rgba(0,0,0,.4)}
+.roda button{position:absolute;display:grid;place-items:center;width:30%;height:30%;padding:0;border-radius:50%;background:none;color:#fff;font-size:38px;line-height:1;cursor:pointer;touch-action:manipulation}
+.roda button:active{background:#2b303c}
+.roda svg{width:46%;height:46%;fill:currentColor}
+.roda .cima{left:35%;top:4%}.roda .baixo{left:35%;bottom:4%}.roda .esquerda{left:4%;top:35%}.roda .direita{right:4%;top:35%}
+.roda #meio{left:31%;top:31%;width:38%;height:38%;background:#262b36}
+#meio .pausar,#meio.tocando .tocar{display:none}
+#meio.tocando .pausar{display:block}
+#aviso{text-align:center;min-height:1.6em;margin:6px 0}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>`;
 
 function telaControle(req) {
   if (!emCasa(req)) return pagina('<h1>Controle remoto</h1><p class="suave">Para usar o controle, use o Wi-Fi de casa ou o Tailscale.</p>', true);
-  const botao = (acao, nome, classe = '') => `<button type="button" data-acao="${acao}"${classe}>${nome}</button>`;
-  return pagina(`<h1>Controle remoto</h1>
-<p class="faixa" id="aviso" role="status">Procurando o tocador…</p>
-<div class="botoes">${botao('anterior', 'Anterior')}${botao('continua', 'Tocar', ' class="forte"')}${botao('proxima', 'Próxima')}
-${botao('baixo', 'Volume −')}${botao('pausa', 'Pausar')}${botao('alto', 'Volume +')}
-${botao('tocando', 'O que toca?')}${botao('para', 'Parar')}${botao('tocar', 'Sortear disco')}</div>
+  const svg = (d, classe = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${classe}><path d="${d}"/></svg>`;
+  const tecla = (acao, classe, nome, dentro) => `<button type="button" class="${classe}" data-acao="${acao}" aria-label="${nome}">${dentro}</button>`;
+  return pagina(`${CSS_CONTROLE}<h1>Controle remoto</h1>
+<img class="disco" id="capa" src="/icone-512.png" alt="Capa do disco">
+<p class="faixa-atual" translate="no"><b id="musica">Procurando o tocador…</b><span class="suave" id="artista"></span></p>
+<div class="roda">
+${tecla('alto', 'cima', 'Volume +', '+')}
+${tecla('anterior', 'esquerda', 'Anterior', svg('M6 5h2v14H6zM20 5v14L9 12z'))}
+<button type="button" id="meio" aria-label="Tocar">${svg('M7 4v16l13-8z', ' class="tocar"')}${svg('M6 5h4v14H6zM14 5h4v14h-4z', ' class="pausar"')}</button>
+${tecla('proxima', 'direita', 'Próxima', svg('M16 5h2v14h-2zM4 5l11 7-11 7z'))}
+${tecla('baixo', 'baixo', 'Volume −', '−')}
+</div>
+<p class="suave" id="aviso" role="status"></p>
+<div class="dois"><button type="button" data-acao="para">Parar</button><button type="button" data-acao="tocar">Sortear disco</button></div>
 <form class="busca"><input name="alvo" aria-label="Artista, disco ou música" placeholder="Artista, disco ou música" autocomplete="off"><button class="forte">Tocar</button></form>
 <div class="artistas" translate="no">${listarArtistas().map((n) => `<button type="button" data-acao="tocar" data-alvo="${esc(n)}">${esc(n)}</button>`).join('')}</div>
 <p class="suave" style="margin-top:18px">O som sai no aparelho onde o tocador está aberto.</p>
@@ -484,9 +552,9 @@ const tocadores = new Map(); // id -> { res, uso }
 const pendentes = new Map(); // n -> answer callback
 let contador = 0;
 
-const corpo = (req) => new Promise((ok) => {
+const corpo = (req, limite = 4000) => new Promise((ok) => {
   let s = '';
-  req.on('data', (c) => { s += c; if (s.length > 4000) req.destroy(); });
+  req.on('data', (c) => { s += c; if (s.length > limite) req.destroy(); });
   req.on('end', () => { try { ok(JSON.parse(s)); } catch (e) { ok({}); } });
 });
 
@@ -507,12 +575,12 @@ const podeComandar = (req) => /^(::ffff:)?127\.0\.0\.1$|^::1$/.test(req.socket.r
 async function comandar(req, res) {
   if (!podeComandar(req)) { res.writeHead(403); return res.end(); }
   const { acao, alvo } = await corpo(req);
-  const responder = (texto) => { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ texto })); };
+  const responder = (texto, estado) => { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ texto, estado })); };
   const escolhido = [...tocadores.values()].sort((a, b) => b.uso - a.uso)[0];
   if (!escolhido) return responder('Nenhum tocador aberto. Abra o NASPro, toque em Músicas e peça de novo.');
   const n = ++contador;
   const prazo = setTimeout(() => { pendentes.delete(n); responder('O tocador não respondeu. Atualize a página dele (F5).'); }, 20000);
-  pendentes.set(n, (texto) => { clearTimeout(prazo); pendentes.delete(n); responder(texto); });
+  pendentes.set(n, (texto, estado) => { clearTimeout(prazo); pendentes.delete(n); responder(texto, estado); });
   return escolhido.res.write(`data: ${JSON.stringify({ n, acao, alvo })}\n\n`);
 }
 
@@ -524,10 +592,10 @@ async function controle(req, res, url) {
   } else if (url === '/controle/eventos') ouvir(req, res);
   else if (url === '/controle' && req.method === 'POST') await comandar(req, res);
   else if ((url === '/controle/resultado' || url === '/controle/ativo') && req.method === 'POST') {
-    const d = await corpo(req);
+    const d = await corpo(req, 200000); // room for the cover picture
     const t = tocadores.get(d.id);
     if (t) t.uso = Date.now();
-    if (url.endsWith('resultado')) pendentes.get(d.n)?.(String(d.texto).slice(0, 500));
+    if (url.endsWith('resultado')) pendentes.get(d.n)?.(String(d.texto).slice(0, 500), d.estado);
     res.writeHead(204);
     res.end();
   } else return false;
