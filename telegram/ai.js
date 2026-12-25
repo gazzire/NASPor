@@ -24,7 +24,7 @@ if (!BOT_IA_TOKEN || !GROQ_API_KEY || !CHAT_ID) {
 const MODELO = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 const AJUDA = [
   'Cuido das suas músicas, filmes e fotos.',
-  '/links - abrir o tocador',
+  '/links - 🔗 link do NASPro',
   '/musicas - artistas no celular',
   '/filmes - filmes no celular',
   '/fotos - quantas fotos há',
@@ -93,6 +93,9 @@ function links() {
 }
 
 const COMANDOS = { links, musicas, filmes, fotos };
+
+// A short phrase about the link or the address gets the real one, not the AI.
+const pedeLink = (texto) => texto.trim().split(/\s+/).length <= 8 && /\b(link[es]*|linques?|endere[cç]os?)(?![a-zà-ú])/i.test(texto);
 
 // Turns a phrase into a remote-control command; null means it is a question for the AI.
 function pedidoDeControle(texto) {
@@ -180,6 +183,7 @@ bot.on('message', async (msg) => {
       const nome = msg.text.slice(1).split(/[\s@]/)[0];
       return await enviar(id, Object.hasOwn(COMANDOS, nome) ? COMANDOS[nome]() : AJUDA);
     }
+    if (pedeLink(msg.text)) return await enviar(id, links());
     bot.sendChatAction(id, 'typing').catch(() => {});
     await enviar(id, await perguntar(msg.text));
   } catch (err) {
@@ -189,7 +193,7 @@ bot.on('message', async (msg) => {
 });
 
 bot.setMyCommands([
-  { command: 'links', description: 'Abrir o tocador' },
+  { command: 'links', description: '🔗 Link do NASPro' },
   { command: 'musicas', description: 'Artistas no celular' },
   { command: 'filmes', description: 'Filmes no celular' },
   { command: 'fotos', description: 'Fotos no celular' },
