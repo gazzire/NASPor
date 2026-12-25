@@ -31,7 +31,7 @@ const entradas = (dir) => {
   }
 };
 const videos = (dir) => entradas(dir).flatMap((e) => (e.isDirectory() ? videos(path.join(dir, e.name)) : VIDEO.test(e.name) ? [path.join(dir, e.name)] : []));
-const filmes = () => entradas(SERVIDOR).filter((e) => e.isDirectory() && /^(fi+lme|movie|v[ií]deo)/i.test(e.name)).flatMap((e) => videos(path.join(SERVIDOR, e.name)));
+const filmes = () => entradas(SERVIDOR).filter((e) => /^(fi+lme|movie|v[ií]deo)/i.test(e.name) && fs.existsSync(path.join(SERVIDOR, e.name, '.'))).flatMap((e) => videos(path.join(SERVIDOR, e.name)));
 
 // "Name (1985) [1080p]" -> title "Name", year "1985". A trailing sequel number "1" is dropped.
 function procura(nome) {

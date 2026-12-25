@@ -19,3 +19,7 @@ Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
 ## Nota do IMDb
 
 Quando chega um título novo, o [arquivo oficial de notas do IMDb](https://developer.imdb.com/non-commercial-datasets/) (uso pessoal, não comercial) é baixado e todas as notas são atualizadas. Information courtesy of IMDb (https://www.imdb.com). Used with permission.
+
+## Filmes no app Arquivos
+
+Para ver os filmes fora do Termux, mude-os para a memória comum e deixe um atalho: `mv ~/SERVIDOR/FILMES /storage/emulated/0/NASPro/Filmes && ln -s /storage/emulated/0/NASPro/Filmes ~/SERVIDOR/FILMES` (precisa de `termux-setup-storage`). A partir daí o celular manda nessa pasta: o que você apagar ou incluir no celular fica assim, os arquivos novos continuam chegando e o que você apagar no Drive é apagado no celular. O Drive nunca é alterado.

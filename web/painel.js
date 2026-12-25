@@ -27,7 +27,7 @@ const entradas = (dir) => {
 };
 const arquivos = (dir) => entradas(dir).flatMap((e) => (e.isDirectory() ? arquivos(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 // Folder names are matched loosely: MUSICAS PLAYER, FIILMES, IMAGEM...
-const pastas = (re) => entradas(SERVIDOR).filter((e) => e.isDirectory() && re.test(e.name)).map((e) => path.join(SERVIDOR, e.name));
+const pastas = (re) => entradas(SERVIDOR).filter((e) => re.test(e.name) && fs.existsSync(path.join(SERVIDOR, e.name, '.'))).map((e) => path.join(SERVIDOR, e.name));
 
 const contarMusicas = () => pastas(/^m[uú]sic/i).flatMap(arquivos).filter((f) => /\.(flac|mp3|m4a|ogg|opus|wav|aac)$/i.test(f)).length;
 const listarFilmes = () => pastas(/^(fi+lme|movie|v[ií]deo)/i).flatMap(arquivos).filter((f) => /\.(mp4|mkv|webm|avi|mov|m4v)$/i.test(f));
