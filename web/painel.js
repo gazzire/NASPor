@@ -473,7 +473,7 @@ function botoesDoControle() {
 
 const CSS_CONTROLE = `<style>
 .disco{display:block;width:min(440px,100%);aspect-ratio:1;object-fit:cover;margin:14px auto 12px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.topo{flex-wrap:nowrap;justify-content:flex-start;margin-bottom:0}
+.topo{flex-wrap:nowrap;justify-content:flex-start;margin-bottom:0;width:100vw;margin-left:calc(50% - 50vw);padding:0 14px}body{overflow-x:hidden}
 #musica{min-width:0;font-size:21px;line-height:1.25}
 .roda{position:relative;width:min(280px,76vw);aspect-ratio:1;margin:18px auto 6px;border-radius:50%;background:#0d0f14;border:4px solid #8d8f96;box-shadow:inset 0 0 0 20px #15181f,0 12px 28px rgba(0,0,0,.4)}
 .roda button{position:absolute;display:grid;place-items:center;width:30%;height:30%;padding:0;border-radius:50%;background:none;color:#fff;font-size:38px;line-height:1;cursor:pointer;touch-action:manipulation}
