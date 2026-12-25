@@ -4,6 +4,7 @@
 // This product uses the TMDB API but is not endorsed or certified by TMDB.
 const fs = require('fs');
 const path = require('path');
+const { agrupar } = require('./series.js');
 const { execFileSync } = require('child_process');
 
 const HOME = process.env.HOME;
@@ -34,7 +35,7 @@ const filmes = () => entradas(SERVIDOR).filter((e) => e.isDirectory() && /^(fi+l
 // "Name (1985) [1080p]" -> title "Name", year "1985". A trailing sequel number "1" is dropped.
 function procura(nome) {
   const ano = nome.match(/\((19|20)\d\d\)/);
-  const titulo = nome.split(/\((?:19|20)\d\d\)|\[/)[0].replace(/[._]+/g, ' ').replace(/\s+1$/, '').trim();
+  const titulo = nome.split(/\((?:19|20)\d\d\)|\[/)[0].replace(/[._]+/g, ' ').trim().replace(/\s+1$/, '');
   return { titulo, ano: ano && ano[0].slice(1, -1) };
 }
 
@@ -98,23 +99,39 @@ async function buscar(arquivo, k) {
   return true;
 }
 
+async function buscarSerie(nome, k) {
+  const { titulo, ano } = procura(nome);
+  const { results } = await tmdb('search/tv', { query: titulo, first_air_date_year: ano }, k);
+  const achado = results.find((x) => x.poster_path);
+  if (!achado) return false;
+  const d = await tmdb(`tv/${achado.id}`, {}, k);
+  fs.mkdirSync(INFO, { recursive: true });
+  const base = path.join(INFO, nome);
+  if (!fs.existsSync(`${base}.json`)) fs.writeFileSync(`${base}.json`, JSON.stringify({ genero: d.genres?.map((g) => g.name).slice(0, 2).join(', '), sinopse: d.overview }, null, 1));
+  if (achado.backdrop_path) await baixar(`w1280${achado.backdrop_path}`, `${base}-fundo.jpg`);
+  await baixar(`w500${achado.poster_path}`, `${base}.jpg`);
+  return true;
+}
+
+const temImagem = (...bases) => bases.some((b) => IMAGEM.some((e) => fs.existsSync(b + e)));
+
 async function main() {
   const k = chave();
   if (!k) return;
-  const faltam = filmes().filter((f) => {
-    const semExt = f.slice(0, -path.extname(f).length);
-    const nome = path.basename(semExt);
-    return !IMAGEM.some((e) => fs.existsSync(semExt + e) || fs.existsSync(path.join(INFO, nome + e)));
-  });
-  for (const f of faltam) {
+  const acervo = agrupar(filmes(), SERVIDOR);
+  const faltam = [
+    ...acervo.filmes.filter((f) => !temImagem(f.slice(0, -path.extname(f).length), path.join(INFO, path.basename(f, path.extname(f))))).map((f) => [path.basename(f), () => buscar(f, k)]),
+    ...acervo.series.filter((s) => !temImagem(path.join(s.pasta, s.nome), path.join(INFO, s.nome))).map((s) => [s.nome, () => buscarSerie(s.nome, k)]),
+  ];
+  for (const [nome, baixarCapa] of faltam) {
     try {
-      if (!(await buscar(f, k))) console.log(`capa: não achei "${path.basename(f)}" no TMDB`);
+      if (!(await baixarCapa())) console.log(`capa: não achei "${nome}" no TMDB`);
     } catch (e) {
       console.log(`capa: ${e.message}`);
       if (/recusada/.test(e.message)) return;
     }
   }
-  if (faltam.length) console.log(`capas: ${faltam.length} filme(s) verificado(s)`);
+  if (faltam.length) console.log(`capas: ${faltam.length} título(s) verificado(s)`);
 }
 
 main();
