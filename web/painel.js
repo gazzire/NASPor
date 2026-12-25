@@ -473,8 +473,8 @@ function botoesDoControle() {
 
 const CSS_CONTROLE = `<style>
 .disco{display:block;width:min(440px,100%);aspect-ratio:1;object-fit:cover;margin:14px auto 12px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.faixa-atual{text-align:center;min-height:3.4em}
-.faixa-atual b{display:block;font-size:21px}
+.topo{flex-wrap:nowrap;justify-content:flex-start;margin-bottom:0}
+#musica{min-width:0;font-size:21px;line-height:1.25}
 .roda{position:relative;width:min(280px,76vw);aspect-ratio:1;margin:18px auto 6px;border-radius:50%;background:#0d0f14;border:4px solid #8d8f96;box-shadow:inset 0 0 0 20px #15181f,0 12px 28px rgba(0,0,0,.4)}
 .roda button{position:absolute;display:grid;place-items:center;width:30%;height:30%;padding:0;border-radius:50%;background:none;color:#fff;font-size:38px;line-height:1;cursor:pointer;touch-action:manipulation}
 .roda button:active{background:#2b303c}
@@ -491,9 +491,8 @@ function telaControle(req) {
   if (!emCasa(req)) return pagina('<h1>Controle remoto</h1><p class="suave">Para usar o controle, use o Wi-Fi de casa ou o Tailscale.</p>', true);
   const svg = (d, classe = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${classe}><path d="${d}"/></svg>`;
   const tecla = (acao, classe, nome, dentro) => `<button type="button" class="${classe}" data-acao="${acao}" aria-label="${nome}">${dentro}</button>`;
-  return pagina(`${CSS_CONTROLE}
+  const tela = pagina(`${CSS_CONTROLE}
 <img class="disco" id="capa" src="/icone-512.png" alt="Capa do disco">
-<p class="faixa-atual" translate="no"><b id="musica">Procurando o tocador…</b></p>
 <div class="roda">
 ${tecla('alto', 'cima', 'Volume +', '+')}
 ${tecla('anterior', 'esquerda', 'Anterior', svg('M6 5h2v14H6zM20 5v14L9 12z'))}
@@ -505,6 +504,7 @@ ${tecla('baixo', 'baixo', 'Volume −', '−')}
 <div class="dois"><button type="button" data-acao="para">Parar</button><button type="button" data-acao="tocar">Sortear disco</button></div>
 <form class="busca"><input name="alvo" aria-label="Artista, disco ou música" placeholder="Artista, disco ou música" autocomplete="off"><button class="forte">Tocar</button></form>
 <script>(${botoesDoControle})()</script>`, true);
+  return tela.replace('>Voltar</a>', '>Voltar</a><b id="musica" translate="no">Procurando o tocador…</b>');
 }
 
 const CSS_CONECTORES = `<style>
