@@ -22,4 +22,4 @@ Quando chega um título novo, o [arquivo oficial de notas do IMDb](https://devel
 
 ## Filmes no app Arquivos
 
-Para ver os filmes fora do Termux, mude-os para a memória comum e deixe um atalho: `mv ~/SERVIDOR/FILMES /storage/emulated/0/NASPro/Filmes && ln -s /storage/emulated/0/NASPro/Filmes ~/SERVIDOR/FILMES` (precisa de `termux-setup-storage`). A partir daí o celular manda nessa pasta: o que você apagar ou incluir no celular fica assim, os arquivos novos continuam chegando e o que você apagar no Drive é apagado no celular. O Drive nunca é alterado.
+Para ver os filmes fora do Termux, mude-os para a memória comum e deixe um atalho: `mv ~/SERVIDOR/FILMES /storage/emulated/0/NASPro/Filmes && ln -s /storage/emulated/0/NASPro/Filmes ~/SERVIDOR/FILMES` (precisa de `termux-setup-storage`). A partir daí o celular manda nessa pasta: o que você apagar ou incluir no celular fica assim, os arquivos novos continuam chegando e o que você apagar no Drive é apagado no celular. O Drive nunca é alterado. O mesmo vale para as pastas de músicas e de fotos (`NASPro/Músicas`, `NASPro/Fotos`).

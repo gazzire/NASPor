@@ -23,9 +23,9 @@ calor() {
 }
 
 # Only what the phone has not received yet, so a file deleted there does not come back.
-receber() { # folder, destination
+receber() { # folder, destination, filter options
   local lista="$HOME/naspro/ja-baixados-$1.txt" remoto
-  remoto=$(rclone lsf -R --files-only "$REMOTO/$1") || return 1
+  remoto=$(rclone lsf -R --files-only "$REMOTO/$1" "${@:3}") || return 1
   touch "$lista"
   grep -vxF -f "$lista" <<<"$remoto" > "$lista.novos"
   if grep -q . "$lista.novos"; then
@@ -61,7 +61,7 @@ sincronizar() { # folder, extra rclone options
   if [ -L "$destino" ]; then
     destino=$(readlink -f "$destino")
     [ -n "$destino" ] && [ -d "$destino" ] || { log "Pasta de $pasta fora do ar."; return 1; }
-    receber "$pasta" "$destino"
+    receber "$pasta" "$destino" "$@"
     return
   fi
   apagar=$(rclone sync "$REMOTO/$pasta" "$destino" "$@" --dry-run 2>&1 | grep -c "Skipped delete")
