@@ -280,7 +280,7 @@ function extras(f) {
 }
 
 function filmes(req) {
-  if (!reservado(req)) return cinemaPagina('<p class="vazio">Para assistir, abra o NASPro pelo endereço do Tailscale.</p>');
+  if (!emCasa(req)) return cinemaPagina('<p class="vazio">Para assistir, use o Wi-Fi de casa ou o Tailscale.</p>');
   const lista = listarFilmes();
   if (!lista.length) return cinemaPagina('<p class="vazio">Ainda não há filmes. Coloque-os na pasta de filmes do Drive.</p>');
   const recentes = [...lista].sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
@@ -363,11 +363,11 @@ async function quadroDe(f, tipo) {
   return fs.existsSync(pronta) ? pronta : null;
 }
 
-// Movies and covers, only through Tailscale. Returns true when the request was theirs.
+// Movies and covers, on the home Wi-Fi or through Tailscale. Returns true when the request was theirs.
 async function cinema(req, res, url) {
   const m = url.match(/^\/(filme|capa|fundo|atalho|assistir)\/(.+)$/);
   if (!m) return false;
-  const f = reservado(req) && acharFilme(m[2]);
+  const f = emCasa(req) && acharFilme(m[2]);
   if (!f) { res.writeHead(404); res.end(); return true; }
   if (m[1] === 'filme') enviarVideo(req, res, f);
   else if (m[1] === 'assistir') {
@@ -395,6 +395,10 @@ const reservado = (req) => {
   const [a, b] = ip.split('.').map(Number);
   return ip === '127.0.0.1' || ip === '::1' || (a === 100 && b >= 64 && b <= 127);
 };
+
+// Movies are also open to whoever is on the home network (private addresses).
+const emCasa = (req) => reservado(req)
+  || /^(::ffff:)?(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(req.socket.remoteAddress || '');
 
 function fotos(req) {
   const lista = listarFotos();
