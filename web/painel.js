@@ -1,6 +1,7 @@
 // NASPro home screen: one address for the whole house (port 8080).
 // Shows the real state of the phone and puts the music player under /musicas.
 // No dependencies. Messages are in Portuguese.
+const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -118,6 +119,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--foto);outline-o
 .busca input{flex:1}
 .artistas{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .artistas button{padding:10px 16px;border-radius:99px}
+.titulo{font-size:20px;margin-top:22px}
+.fileira{display:flex;gap:12px;overflow-x:auto;padding:10px 0;scroll-snap-type:x mandatory}
+.capa{flex:0 0 140px;scroll-snap-align:start}
+.capa span{display:block;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:var(--filme)}
+.capa img{width:100%;height:100%;object-fit:cover}
+.capa b{display:block;font-size:15px;line-height:1.3;margin-top:6px;overflow-wrap:anywhere}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:20px}
 .grade img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 @media(max-width:420px){.porta{padding:18px}h2{font-size:22px}}`;
@@ -196,11 +203,98 @@ ${bloco('Acervo', [
 <p class="suave">Atualiza sozinho a cada 30 segundos.</p>`, true, 30);
 }
 
-function filmes() {
-  const lista = listarFilmes().map((f) => path.basename(f, path.extname(f))).sort((a, b) => a.localeCompare(b, 'pt'));
-  return pagina(`<h1>Filmes</h1>${lista.length
-    ? `${lista.map((n) => `<p class="faixa">${esc(n)}</p>`).join('')}<p class="faixa suave">Assistir por aqui ainda não está pronto.</p>`
-    : '<p class="suave">Ainda não há filmes. Coloque-os na pasta de filmes do Drive.</p>'}`, true);
+// A movie is known by its path inside SERVIDOR, never by a path sent by the browser.
+const relativo = (f) => path.relative(SERVIDOR, f).split(path.sep).map(encodeURIComponent).join('/');
+const acharFilme = (rel) => listarFilmes().find((f) => relativo(f) === rel);
+const nomeFilme = (f) => path.basename(f, path.extname(f));
+
+// On Android the link opens VLC; on a computer it downloads a small playlist that VLC opens.
+function linkFilme(req, f) {
+  if (!/Android/i.test(req.headers['user-agent'] || '')) return `/atalho/${relativo(f)}`;
+  return `intent://${req.headers.host}/filme/${relativo(f)}#Intent;scheme=http;type=video/*;package=org.videolan.vlc;S.title=${encodeURIComponent(nomeFilme(f))};end`;
+}
+
+// Rows like a streaming service: one for each folder inside the movie folder.
+function filmes(req) {
+  if (!reservado(req)) return pagina('<h1>Filmes</h1><p class="suave">Para assistir, abra o NASPro pelo endereço do Tailscale.</p>', true);
+  const fileiras = new Map();
+  for (const f of listarFilmes().sort((a, b) => nomeFilme(a).localeCompare(nomeFilme(b), 'pt'))) {
+    const partes = path.relative(SERVIDOR, f).split(path.sep);
+    const titulo = partes.length > 2 ? partes[1] : 'Filmes';
+    if (!fileiras.has(titulo)) fileiras.set(titulo, []);
+    fileiras.get(titulo).push(f);
+  }
+  const capa = (f) => `<a class="capa" href="${esc(linkFilme(req, f))}"><span><img src="/capa/${relativo(f)}" alt="" loading="lazy" onerror="this.remove()"></span><b>${esc(nomeFilme(f))}</b></a>`;
+  const corpo = [...fileiras].sort(([a], [b]) => a.localeCompare(b, 'pt'))
+    .map(([titulo, lista]) => `<h2 class="titulo">${esc(titulo)}</h2><div class="fileira">${lista.map(capa).join('')}</div>`).join('');
+  return pagina(corpo
+    ? `<h1>Filmes</h1>${corpo}<p class="suave">Toque na capa para assistir no VLC.</p>`
+    : '<h1>Filmes</h1><p class="suave">Ainda não há filmes. Coloque-os na pasta de filmes do Drive.</p>', true);
+}
+
+const TIPOS_VIDEO = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mkv': 'video/x-matroska', '.webm': 'video/webm', '.avi': 'video/x-msvideo', '.mov': 'video/quicktime' };
+
+// Sends the file as it is, in pieces (Range), so VLC can jump to any point.
+function enviarVideo(req, res, f) {
+  const total = fs.statSync(f).size;
+  const faixa = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  let ini = 0;
+  let fim = total - 1;
+  if (faixa && (faixa[1] || faixa[2])) {
+    if (faixa[1]) {
+      ini = Number(faixa[1]);
+      if (faixa[2]) fim = Math.min(fim, Number(faixa[2]));
+    } else ini = Math.max(0, total - Number(faixa[2]));
+    if (ini > fim) { res.writeHead(416, { 'Content-Range': `bytes */${total}` }); return res.end(); }
+  }
+  const cabecalhos = { 'Content-Type': TIPOS_VIDEO[path.extname(f).toLowerCase()], 'Accept-Ranges': 'bytes', 'Content-Length': fim - ini + 1 };
+  if (faixa) cabecalhos['Content-Range'] = `bytes ${ini}-${fim}/${total}`;
+  res.writeHead(faixa ? 206 : 200, cabecalhos);
+  if (req.method === 'HEAD' || !total) return res.end();
+  const fluxo = fs.createReadStream(f, { start: ini, end: fim }).on('error', () => res.destroy());
+  res.on('close', () => fluxo.destroy());
+  return fluxo.pipe(res);
+}
+
+// Cover: an image with the same name as the movie, or a scene taken from it (one at a time).
+const CAPAS = path.join(__dirname, 'capas');
+let fila = Promise.resolve();
+
+async function capaDe(f) {
+  const semExt = f.slice(0, -path.extname(f).length);
+  const junto = ['.jpg', '.jpeg', '.png', '.webp'].map((e) => semExt + e).find((c) => fs.existsSync(c));
+  if (junto) return junto;
+  const pronta = path.join(CAPAS, `${crypto.createHash('md5').update(`${f}:${fs.statSync(f).size}`).digest('hex')}.jpg`);
+  fila = fila.then(async () => {
+    if (fs.existsSync(pronta)) return;
+    fs.mkdirSync(CAPAS, { recursive: true });
+    const tmp = `${pronta}.tmp.jpg`;
+    for (const segundo of ['300', '3']) {
+      await run('ffmpeg', ['-v', 'error', '-y', '-ss', segundo, '-i', f, '-frames:v', '1', '-vf', 'scale=360:540:force_original_aspect_ratio=increase,crop=360:540', tmp]);
+      if (fs.existsSync(tmp)) return fs.renameSync(tmp, pronta);
+    }
+  }).catch((e) => console.error('[capa]', e.message));
+  await fila;
+  return fs.existsSync(pronta) ? pronta : null;
+}
+
+// Movies and covers, only through Tailscale. Returns true when the request was theirs.
+async function cinema(req, res, url) {
+  const m = url.match(/^\/(filme|capa|atalho)\/(.+)$/);
+  if (!m) return false;
+  const f = reservado(req) && acharFilme(m[2]);
+  if (!f) { res.writeHead(404); res.end(); return true; }
+  if (m[1] === 'filme') enviarVideo(req, res, f);
+  else if (m[1] === 'atalho') {
+    res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(nomeFilme(f))}.m3u` });
+    res.end(`#EXTM3U\n#EXTINF:-1,${nomeFilme(f)}\nhttp://${req.headers.host}/filme/${m[2]}\n`);
+  } else {
+    const capa = await capaDe(f);
+    if (!capa) { res.writeHead(404); res.end(); return true; }
+    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(capa).toLowerCase()], 'Cache-Control': 'max-age=86400' });
+    fs.createReadStream(capa).on('error', () => res.destroy()).pipe(res);
+  }
+  return true;
 }
 
 // Artists are the folders right inside the music folder.
@@ -378,6 +472,7 @@ async function atender(req, res) {
   if (url === '/musicas' || url === '/musicas/') { res.writeHead(302, { Location: '/musicas/app/' }); return res.end(); }
   if (url.startsWith('/musicas/')) return tocador(req, res);
   if (await controle(req, res, url)) return undefined;
+  if (await cinema(req, res, url)) return undefined;
   const icone = url.match(/^\/icone-(192|512)\.png$/);
   if (icone) {
     res.writeHead(200, { 'Content-Type': 'image/png' });
