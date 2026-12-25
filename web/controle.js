@@ -98,8 +98,8 @@
         img.src = arte;
         await img.decode();
         const tela = document.createElement('canvas');
-        tela.width = tela.height = 320;
-        tela.getContext('2d').drawImage(img, 0, 0, 320, 320);
+        tela.width = tela.height = 640;
+        tela.getContext('2d').drawImage(img, 0, 0, 640, 640);
         dados.capa = tela.toDataURL('image/jpeg', 0.8);
       } catch (e) { /* no cover: the screen keeps the record icon */ }
     }
