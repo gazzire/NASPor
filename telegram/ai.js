@@ -202,6 +202,10 @@ bot.on('message', async (msg) => {
       await enviar(id, 'Atualizando do Drive. Aviso quando terminar.');
       return pedirCopia((texto) => enviar(id, texto).catch(() => {}));
     }
+    // "Controle RC": buttons that just type the words the player already understands.
+    if (/^\/controle(@\w+)?$|^controle( rc| remoto)?[.!]?$/i.test(msg.text.trim())) {
+      return await bot.sendMessage(id, 'Controle RC', { reply_markup: { resize_keyboard: true, keyboard: [['pausa', 'continua'], ['próxima', 'para'], ['o que está tocando?']] } });
+    }
     const pedido = pedidoDeControle(msg.text);
     if (pedido) return await enviar(id, await controlar(pedido));
     if (msg.text.startsWith('/')) {
@@ -219,6 +223,7 @@ bot.on('message', async (msg) => {
 
 bot.setMyCommands([
   { command: 'atualizar', description: '🔄 Atualizar do Drive' },
+  { command: 'controle', description: '🎛️ Controle RC' },
   { command: 'links', description: '🔗 Link do NASPro' },
   { command: 'musicas', description: 'Artistas no celular' },
   { command: 'filmes', description: 'Filmes no celular' },

@@ -15,3 +15,5 @@ O menu do robô de IA também tem `/links`, `/musicas`, `/filmes` e `/fotos`, re
 Se o endereço de casa mudar, o robô manda o novo para você (confere a cada 5 minutos).
 
 `/atualizar` (nos dois robôs) copia do Drive na hora e avisa quando terminar.
+
+`Controle RC` (no menu) mostra botões para pausar, continuar, avançar, parar e ver o que está tocando.
