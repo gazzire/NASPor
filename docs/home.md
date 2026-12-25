@@ -7,8 +7,12 @@ One address for the whole house: `http://PHONE-IP:8080` (use the Tailscale IP to
 - Movies are listed; watching them here is not ready yet.
 - Photos are shown only through Tailscale, not to others on a shared Wi-Fi.
 
-Install: copy `web/painel.js` to `~/naspro/`, `pm2 start ~/naspro/painel.js --name painel`, `pm2 save`. The player needs `ND_BASEURL=/musicas` (already in `tocador.sh`).
+Install: copy `web/painel.js`, `web/controle.js` and `web/icone-*.png` to `~/naspro/`, `pm2 start ~/naspro/painel.js --name painel`, `pm2 save`. The player needs `ND_BASEURL=/musicas` (already in `tocador.sh`).
 
 Inside the player, the **Início** button opens the home screen on top, without stopping the music.
+
+**Remote control** (`/controle`, button on the home screen): play, pause, next, volume and artists for the player that is open. Only through Tailscale.
+
+**Install as an app** (optional): in Chrome on the phone, ⋮ → Add to Home screen; on a computer, ⋮ → Cast, save and share → Install page as app.
 
 **Dashboard** (button at the top): battery temperature, charge, charger, battery health, space, memory, uptime, running programs and library, refreshed every 30 seconds.
