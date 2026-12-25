@@ -1,9 +1,11 @@
 # Cópia automática e tocador · [English](auto-copy.md)
 
-- O que você põe na pasta `SERVIDOR` do Drive chega ao celular em até 15 minutos.
+- O que você põe na pasta `SERVIDOR` do Drive chega ao celular em até 5 minutos.
 - O que você tira do Drive sai do celular. Se mais de 50 arquivos sumirem de uma vez, nada é apagado.
 - A cópia pausa com menos de 5 GB livres ou com a bateria a 42 °C ou mais.
 - Sem internet, o celular continua tocando o que já tem.
 - Tocador: `http://IP-DO-CELULAR:8080/musicas` em qualquer aparelho da casa. Crie a senha antes de passar o endereço.
 
 Instalar: copie `copiador.sh` e `tocador.sh` para `~/naspro/`, rode `pm2 start` nos dois com `--interpreter bash` e depois `pm2 save`.
+
+O botão **Atualizar do Drive**, na tela inicial, copia na hora.

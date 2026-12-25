@@ -2,10 +2,11 @@
 const Module = require('module');
 const assert = require('assert');
 const enviados = [];
-let handler;
+const ouvintes = [];
+const handler = (msg) => ouvintes.forEach((o) => o(msg));
 class Falso {
   on() {}
-  onText(re, fn) { handler = (msg) => { const m = msg.text.match(re); if (m) fn(msg, m); }; }
+  onText(re, fn) { ouvintes.push((msg) => { const m = msg.text.match(re); if (m) fn(msg, m); }); }
   sendMessage(id, texto) { enviados.push({ id, texto }); }
   setMyCommands() { return Promise.resolve(); }
 }
@@ -28,6 +29,7 @@ console.log(temRede ? 'aviso de endereço: enviado' : 'aviso de endereço: sem r
 const msg = (id, text, type = 'private') => ({ chat: { id, type }, text });
 handler(msg(222222, '/status'));
 handler(msg(222222, '/links'));
+handler(msg(222222, '/atualizar'));
 handler(msg(111111, '/links', 'group'));
 assert.strictEqual(enviados.length, 0, 'answered a stranger or a group');
 for (const c of ['/links', '/status', '/ajuda']) handler(msg(111111, c));

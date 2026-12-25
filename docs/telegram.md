@@ -13,3 +13,5 @@ Setup: create a bot with [BotFather](https://t.me/BotFather), put `BOT_TOKEN` an
 The AI bot menu also has `/links`, `/musicas`, `/filmes` and `/fotos`, answered from the files on the phone, without using the AI.
 
 If the home address changes, the bot sends you the new one (checked every 5 minutes).
+
+`/atualizar` (in both bots) copies from Drive at once and tells you when it is done.
