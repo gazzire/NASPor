@@ -18,4 +18,9 @@ mkdir -p "$t/drive/FILMES/C"; echo 4 > "$t/drive/FILMES/C/c.mp4"; passar
 rm -r "$t/drive/FILMES/C"; passar
 [ ! -e "$t/telefone/C" ] || falhou "apagado no Drive ficou no celular"
 [ -f "$t/telefone/Meu/m.mp4" ] && [ -f "$t/telefone/A/a.mp4" ] || falhou "apagou o que nao devia"
+# Music filter also applies to a linked folder.
+mkdir -p "$t/som" "$t/drive/MUSICAS/Sim" "$t/drive/MUSICAS/Nao"; ln -s "$t/som" "$HOME/SERVIDOR/MUSICAS"
+echo 5 > "$t/drive/MUSICAS/Sim/s.mp3"; echo 6 > "$t/drive/MUSICAS/Nao/n.mp3"
+printf '+ /Sim/**\n- *\n' > "$HOME/naspro/musicas.filtro"
+passar; [ -f "$t/som/Sim/s.mp3" ] && [ ! -e "$t/som/Nao" ] || falhou "filtro de musicas"
 rm -r "$t"; echo OK
