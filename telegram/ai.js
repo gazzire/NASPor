@@ -223,10 +223,5 @@ bot.setMyCommands([
   { command: 'musicas', description: 'Artistas no celular' },
   { command: 'filmes', description: 'Filmes no celular' },
   { command: 'fotos', description: 'Fotos no celular' },
-  { command: 'pausa', description: 'Pausar a música' },
-  { command: 'continua', description: 'Continuar a música' },
-  { command: 'proxima', description: 'Próxima faixa' },
-  { command: 'para', description: 'Parar a música' },
-  { command: 'tocando', description: 'O que está tocando' },
   { command: 'ajuda', description: 'Como usar' },
 ]).catch(() => console.error('Menu nao registrado.'));
